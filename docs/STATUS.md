@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** Phase 4 preparation. Phase 0-3 baselines are implemented and validated.
+**Current phase:** Phase 4 baseline. Phase 0-3 baselines are implemented and validated.
 
 ## Completed
 
@@ -13,10 +13,11 @@
 - Versioned cohort-aware development guideline fixture and structured nutrient gap states.
 - Deterministic recommendation ranking, allergen filtering, structured reasons, audit records, and feedback events.
 - Expo scanner, confirmation, dashboard, profile consent, and recommendation explanation workflow.
+- Validated JPEG/PNG image upload, local object-storage adapter, persisted scan job, replaceable recognition provider, model version, confidence/warnings, and mandatory confirmation state.
 
 ## Tests passing
 
-- Backend: 13 domain and integration tests.
+- Backend: 15 domain and integration tests.
 - Ruff, strict mypy, migration upgrade, and mobile TypeScript checks pass.
 
 ## Known limitations and risks
@@ -30,4 +31,4 @@
 
 ## Next work
 
-Add the confirmed image scan-job boundary and replaceable recognition fixture, then establish the portion benchmark schema/harness. Add authenticated identity before any non-local deployment.
+Add mobile image capture/correction and an explicit scan confirmation endpoint, then establish the portion benchmark schema/harness. Add authenticated identity before any non-local deployment.

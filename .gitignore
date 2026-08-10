@@ -8,5 +8,6 @@
 __pycache__/
 node_modules/
 .expo/
+.foodtaste-storage/
 dist/
 coverage/

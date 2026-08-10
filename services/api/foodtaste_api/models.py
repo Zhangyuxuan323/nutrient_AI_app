@@ -172,3 +172,18 @@ class RecommendationFeedback(Base):
     event_type: Mapped[str] = mapped_column(String(40))
     amount_g: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ScanJob(Base):
+    __tablename__ = "scan_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    scan_type: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    object_key: Mapped[str] = mapped_column(String(300))
+    provider: Mapped[str] = mapped_column(String(80))
+    model_version: Mapped[str] = mapped_column(String(80))
+    result: Mapped[dict[str, object]] = mapped_column(JSON)
+    requires_confirmation: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

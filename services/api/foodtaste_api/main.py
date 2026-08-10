@@ -3,8 +3,9 @@ from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
 from typing import Annotated
+from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
@@ -18,6 +19,7 @@ from foodtaste_api.models import (
     Profile,
     RecommendationFeedback,
     RecommendationRecord,
+    ScanJob,
 )
 from foodtaste_api.nutrition.calculations import (
     CALCULATION_VERSION,
@@ -26,6 +28,8 @@ from foodtaste_api.nutrition.calculations import (
 )
 from foodtaste_api.providers.fixtures import FixtureProductProvider
 from foodtaste_api.recommendations.engine import CandidateFood, NutrientNeed, rank_candidates
+from foodtaste_api.scanning.storage import LocalObjectStorage, ObjectStorage
+from foodtaste_api.scanning.vision import FixtureFoodRecognitionProvider
 from foodtaste_api.schemas import (
     DailySummary,
     FeedbackInput,
@@ -44,6 +48,7 @@ from foodtaste_api.schemas import (
     RecommendationItemResponse,
     RecommendationReasonResponse,
     RecommendationResponse,
+    ScanJobResponse,
 )
 
 
@@ -105,7 +110,10 @@ def gap_response(gap: NutrientGap) -> NutrientGapResponse:
     )
 
 
-def create_app(session_factory: sessionmaker[Session] = SessionFactory) -> FastAPI:
+def create_app(
+    session_factory: sessionmaker[Session] = SessionFactory,
+    object_storage: ObjectStorage | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):  # type: ignore[no-untyped-def]
         Base.metadata.create_all(session_factory.kw["bind"])
@@ -114,6 +122,8 @@ def create_app(session_factory: sessionmaker[Session] = SessionFactory) -> FastA
     app = FastAPI(title="FoodTaste AI Nutritionist API", version="0.1.0", lifespan=lifespan)
     app.state.session_factory = session_factory
     resolver = FoodResolver([FixtureProductProvider()])
+    storage = object_storage or LocalObjectStorage()
+    vision_provider = FixtureFoodRecognitionProvider()
 
     def session_dependency(request: Request):  # type: ignore[no-untyped-def]
         with request.app.state.session_factory() as session:
@@ -357,6 +367,66 @@ def create_app(session_factory: sessionmaker[Session] = SessionFactory) -> FastA
         session.add(feedback)
         session.commit()
         return FeedbackResponse(id=feedback.id, event_type=feedback.event_type)
+
+    def scan_response(job: ScanJob) -> ScanJobResponse:
+        return ScanJobResponse(id=job.id, status=job.status, **job.result)
+
+    @app.post(
+        "/api/v1/scans/images",
+        response_model=ScanJobResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    async def create_image_scan(
+        user_id: str,
+        session: SessionDependency,
+        image: Annotated[UploadFile, File()],
+    ) -> ScanJobResponse:
+        allowed_types = {"image/jpeg": ".jpg", "image/png": ".png"}
+        extension = allowed_types.get(image.content_type or "")
+        if extension is None:
+            raise HTTPException(status_code=415, detail="Only JPEG and PNG images are supported")
+        content = await image.read(10 * 1024 * 1024 + 1)
+        if not content or len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Image must be between 1 byte and 10 MB")
+        object_key = f"images/{uuid4()}{extension}"
+        storage.put(object_key, content)
+        result = vision_provider.recognize(object_key)
+        result_payload: dict[str, object] = {
+            "food_candidates": [
+                {
+                    "label": candidate.label,
+                    "confidence": str(candidate.confidence),
+                    "food_id": candidate.food_id,
+                }
+                for candidate in result.food_candidates
+            ],
+            "portion_g": str(result.portion_g) if result.portion_g is not None else None,
+            "portion_method": result.portion_method,
+            "confidence": str(result.confidence),
+            "model_version": result.model_version,
+            "warnings": list(result.warnings),
+            "requires_confirmation": result.requires_confirmation,
+        }
+        job = ScanJob(
+            user_id=user_id,
+            scan_type="image",
+            status="awaiting_confirmation",
+            object_key=object_key,
+            provider="fixture",
+            model_version=result.model_version,
+            result=result_payload,
+            requires_confirmation=True,
+        )
+        session.add(job)
+        session.commit()
+        return scan_response(job)
+
+    @app.get("/api/v1/scans/{scan_id}", response_model=ScanJobResponse)
+    def get_scan(scan_id: str, session: SessionDependency) -> ScanJobResponse:
+        job = session.get(ScanJob, scan_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Scan not found")
+        return scan_response(job)
 
     return app
 

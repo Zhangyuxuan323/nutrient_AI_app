@@ -133,3 +133,21 @@ class FeedbackInput(BaseModel):
 class FeedbackResponse(BaseModel):
     id: str
     event_type: str
+
+
+class VisionCandidateResponse(BaseModel):
+    label: str
+    confidence: Decimal
+    food_id: str | None
+
+
+class ScanJobResponse(BaseModel):
+    id: str
+    status: str
+    food_candidates: list[VisionCandidateResponse]
+    portion_g: Decimal | None
+    portion_method: str
+    confidence: Decimal
+    model_version: str
+    warnings: list[str]
+    requires_confirmation: bool

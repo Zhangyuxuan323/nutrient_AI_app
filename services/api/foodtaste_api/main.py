@@ -10,17 +10,40 @@ from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from foodtaste_api.database import Base, SessionFactory
 from foodtaste_api.food_resolution.service import FoodNotFoundError, FoodResolver
-from foodtaste_api.models import Food, Meal, MealItem
-from foodtaste_api.nutrition.calculations import CALCULATION_VERSION, amount_consumed
+from foodtaste_api.guidelines.service import evaluate_target, targets_for_profile
+from foodtaste_api.models import (
+    Food,
+    Meal,
+    MealItem,
+    Profile,
+    RecommendationFeedback,
+    RecommendationRecord,
+)
+from foodtaste_api.nutrition.calculations import (
+    CALCULATION_VERSION,
+    NutrientGap,
+    amount_consumed,
+)
 from foodtaste_api.providers.fixtures import FixtureProductProvider
+from foodtaste_api.recommendations.engine import CandidateFood, NutrientNeed, rank_candidates
 from foodtaste_api.schemas import (
     DailySummary,
+    FeedbackInput,
+    FeedbackResponse,
     FoodResponse,
     IdentifierInput,
     MealItemInput,
     MealItemResponse,
+    NutrientGapResponse,
     NutrientValue,
+    NutritionStateResponse,
+    NutritionTargetResponse,
     NutritionTotal,
+    ProfileInput,
+    ProfileResponse,
+    RecommendationItemResponse,
+    RecommendationReasonResponse,
+    RecommendationResponse,
 )
 
 
@@ -42,6 +65,43 @@ def food_response(food: Food) -> FoodResponse:
             )
             for item in food.nutrients
         ],
+    )
+
+
+def nutrient_values_for_targets(
+    meal: Meal | None, targets: list[NutritionTargetResponse]
+) -> dict[str, Decimal | None]:
+    values: dict[str, Decimal | None] = {}
+    for target in targets:
+        total: Decimal | None = Decimal(0)
+        if meal:
+            for item in meal.items:
+                nutrient = next(
+                    (
+                        value
+                        for value in item.food.nutrients
+                        if value.nutrient_code == target.nutrient_code and value.unit == target.unit
+                    ),
+                    None,
+                )
+                if nutrient is None:
+                    total = None
+                    break
+                scaled = amount_consumed(nutrient.amount_per_100g, item.consumed_mass_g)
+                total = None if total is None or scaled is None else total + scaled
+        values[target.nutrient_code] = total
+    return values
+
+
+def gap_response(gap: NutrientGap) -> NutrientGapResponse:
+    return NutrientGapResponse(
+        nutrient_code=gap.nutrient_code,
+        target=gap.target,
+        consumed=gap.consumed,
+        gap=gap.gap,
+        unit=gap.unit,
+        state=gap.state.value,
+        calculation_version=gap.calculation_version,
     )
 
 
@@ -147,6 +207,156 @@ def create_app(session_factory: sessionmaker[Session] = SessionFactory) -> FastA
             ],
             calculation_version=CALCULATION_VERSION,
         )
+
+    @app.put("/api/v1/profiles/{user_id}", response_model=ProfileResponse)
+    def upsert_profile(
+        user_id: str, payload: ProfileInput, session: SessionDependency
+    ) -> ProfileResponse:
+        profile = session.scalar(select(Profile).where(Profile.user_id == user_id))
+        if profile is None:
+            profile = Profile(user_id=user_id, **payload.model_dump())
+            session.add(profile)
+        else:
+            for key, value in payload.model_dump().items():
+                setattr(profile, key, value)
+        session.commit()
+        return ProfileResponse(
+            user_id=profile.user_id,
+            birth_year=profile.birth_year,
+            sex=profile.sex,
+            jurisdiction=profile.jurisdiction,
+            allergies=profile.allergies,
+            dietary_restrictions=profile.dietary_restrictions,
+            taste_preferences=profile.taste_preferences,
+            goals=profile.goals,
+            consent_version=profile.consent_version,
+            consented_at=profile.consented_at,
+        )
+
+    def require_profile(session: Session, user_id: str) -> Profile:
+        profile = session.scalar(select(Profile).where(Profile.user_id == user_id))
+        if profile is None:
+            raise HTTPException(status_code=404, detail="Profile not found")
+        return profile
+
+    @app.get(
+        "/api/v1/profiles/{user_id}/nutrition-targets",
+        response_model=list[NutritionTargetResponse],
+    )
+    def nutrition_targets(
+        user_id: str,
+        session: SessionDependency,
+        on_date: Annotated[date | None, Query()] = None,
+    ) -> list[NutritionTargetResponse]:
+        profile = require_profile(session, user_id)
+        target_date = on_date or date.today()
+        return [
+            NutritionTargetResponse(**target.__dict__)
+            for target in targets_for_profile(session, profile, target_date)
+        ]
+
+    def state_for_user(
+        session: Session, user_id: str, consumed_on: date
+    ) -> tuple[list[NutrientGapResponse], str | None]:
+        profile = require_profile(session, user_id)
+        domain_targets = targets_for_profile(session, profile, consumed_on)
+        targets = [NutritionTargetResponse(**target.__dict__) for target in domain_targets]
+        meal = session.scalar(
+            select(Meal)
+            .options(
+                selectinload(Meal.items).selectinload(MealItem.food).selectinload(Food.nutrients)
+            )
+            .where(Meal.user_id == user_id, Meal.consumed_on == consumed_on)
+        )
+        consumed = nutrient_values_for_targets(meal, targets)
+        gaps = [
+            gap_response(evaluate_target(target, consumed[target.nutrient_code]))
+            for target in domain_targets
+        ]
+        version = domain_targets[0].guideline_version if domain_targets else None
+        return gaps, version
+
+    @app.get("/api/v1/nutrition/state", response_model=NutritionStateResponse)
+    def nutrition_state(
+        user_id: str,
+        session: SessionDependency,
+        consumed_on: Annotated[date, Query(alias="date")],
+    ) -> NutritionStateResponse:
+        gaps, guideline_version = state_for_user(session, user_id, consumed_on)
+        return NutritionStateResponse(
+            user_id=user_id,
+            consumed_on=consumed_on,
+            gaps=gaps,
+            guideline_version=guideline_version,
+        )
+
+    @app.get("/api/v1/recommendations", response_model=RecommendationResponse)
+    def recommendations(
+        user_id: str,
+        session: SessionDependency,
+        consumed_on: Annotated[date, Query(alias="date")],
+    ) -> RecommendationResponse:
+        profile = require_profile(session, user_id)
+        gaps, guideline_version = state_for_user(session, user_id, consumed_on)
+        foods = session.scalars(select(Food).options(selectinload(Food.nutrients))).all()
+        candidates = (
+            []
+            if profile.dietary_restrictions
+            else [
+                CandidateFood(
+                    food.id,
+                    food.name,
+                    frozenset(food.allergens),
+                    {value.nutrient_code: value.amount_per_100g for value in food.nutrients},
+                )
+                for food in foods
+            ]
+        )
+        ranked = rank_candidates(
+            candidates,
+            [NutrientNeed(gap.nutrient_code, gap.gap) for gap in gaps if gap.state == "deficit"],
+            excluded_allergens=frozenset(profile.allergies),
+            preferred_tastes=frozenset(profile.taste_preferences),
+        )
+        items = [
+            RecommendationItemResponse(
+                food_id=item.food_id,
+                name=item.name,
+                score=item.score,
+                reasons=[
+                    RecommendationReasonResponse(**reason.__dict__) for reason in item.reasons
+                ],
+            )
+            for item in ranked[:10]
+        ]
+        record = RecommendationRecord(
+            user_id=user_id,
+            guideline_version=guideline_version or "none",
+            calculation_version=CALCULATION_VERSION,
+            items=[item.model_dump(mode="json") for item in items],
+        )
+        session.add(record)
+        session.commit()
+        return RecommendationResponse(
+            id=record.id,
+            user_id=user_id,
+            items=items,
+            guideline_version=record.guideline_version,
+            calculation_version=record.calculation_version,
+        )
+
+    @app.post(
+        "/api/v1/recommendation-feedback",
+        response_model=FeedbackResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def recommendation_feedback(
+        payload: FeedbackInput, session: SessionDependency
+    ) -> FeedbackResponse:
+        feedback = RecommendationFeedback(**payload.model_dump())
+        session.add(feedback)
+        session.commit()
+        return FeedbackResponse(id=feedback.id, event_type=feedback.event_type)
 
     return app
 

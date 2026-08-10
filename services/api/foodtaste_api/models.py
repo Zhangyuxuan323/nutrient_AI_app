@@ -98,3 +98,77 @@ class MealItem(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     meal: Mapped[Meal] = relationship(back_populates="items")
     food: Mapped[Food] = relationship()
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    birth_year: Mapped[int | None]
+    sex: Mapped[str | None] = mapped_column(String(30))
+    jurisdiction: Mapped[str] = mapped_column(String(20), default="DEV")
+    allergies: Mapped[list[str]] = mapped_column(JSON, default=list)
+    dietary_restrictions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    taste_preferences: Mapped[list[str]] = mapped_column(JSON, default=list)
+    goals: Mapped[list[str]] = mapped_column(JSON, default=list)
+    consent_version: Mapped[str] = mapped_column(String(30))
+    consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Guideline(Base):
+    __tablename__ = "guidelines"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    code: Mapped[str] = mapped_column(String(80))
+    name: Mapped[str] = mapped_column(String(200))
+    jurisdiction: Mapped[str] = mapped_column(String(20), index=True)
+    source: Mapped[str] = mapped_column(String(200))
+    version: Mapped[str] = mapped_column(String(80))
+    effective_from: Mapped[date] = mapped_column(Date)
+    effective_to: Mapped[date | None] = mapped_column(Date)
+    development_fixture: Mapped[bool] = mapped_column(default=False)
+    values: Mapped[list["GuidelineValue"]] = relationship(
+        back_populates="guideline", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (UniqueConstraint("code", "version"),)
+
+
+class GuidelineValue(Base):
+    __tablename__ = "guideline_values"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    guideline_id: Mapped[str] = mapped_column(ForeignKey("guidelines.id"))
+    nutrient_code: Mapped[str] = mapped_column(String(60))
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 6))
+    unit: Mapped[str] = mapped_column(String(12))
+    target_type: Mapped[str] = mapped_column(String(20))
+    age_min: Mapped[int | None]
+    age_max: Mapped[int | None]
+    sex: Mapped[str | None] = mapped_column(String(30))
+    life_stage: Mapped[str | None] = mapped_column(String(40))
+    guideline: Mapped[Guideline] = relationship(back_populates="values")
+
+
+class RecommendationRecord(Base):
+    __tablename__ = "recommendations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    guideline_version: Mapped[str] = mapped_column(String(80))
+    calculation_version: Mapped[str] = mapped_column(String(30))
+    items: Mapped[list[dict[str, object]]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class RecommendationFeedback(Base):
+    __tablename__ = "recommendation_feedback"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    recommendation_id: Mapped[str | None] = mapped_column(ForeignKey("recommendations.id"))
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    food_id: Mapped[str | None] = mapped_column(ForeignKey("foods.id"))
+    event_type: Mapped[str] = mapped_column(String(40))
+    amount_g: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

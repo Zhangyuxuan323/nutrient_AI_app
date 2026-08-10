@@ -38,6 +38,18 @@ export interface DailySummary {
   calculation_version: string;
 }
 
+export interface Recommendation {
+  id: string;
+  items: Array<{
+    food_id: string;
+    name: string;
+    score: string;
+    reasons: Array<{ code: string; message: string }>;
+  }>;
+  guideline_version: string;
+  calculation_version: string;
+}
+
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -72,4 +84,24 @@ export async function confirmMealItem(foodId: string, massG: number, date: strin
 export function fetchDailySummary(date: string): Promise<DailySummary> {
   const query = new URLSearchParams({ user_id: "local-demo-user", date });
   return request(`/api/v1/nutrition/summary?${query}`);
+}
+
+export async function saveProfile(allergies: string[]): Promise<void> {
+  await request("/api/v1/profiles/local-demo-user", {
+    method: "PUT",
+    body: JSON.stringify({
+      birth_year: 1990,
+      jurisdiction: "DEV",
+      allergies,
+      dietary_restrictions: [],
+      taste_preferences: [],
+      goals: ["balanced_nutrition"],
+      consent_version: "dev-1",
+    }),
+  });
+}
+
+export function fetchRecommendations(date: string): Promise<Recommendation> {
+  const query = new URLSearchParams({ user_id: "local-demo-user", date });
+  return request(`/api/v1/recommendations?${query}`);
 }

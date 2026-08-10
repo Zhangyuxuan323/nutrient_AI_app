@@ -13,17 +13,29 @@ import {
   View,
 } from "react-native";
 
-import { confirmMealItem, DailySummary, fetchDailySummary, Food, resolveFood } from "./src/api";
+import {
+  confirmMealItem,
+  DailySummary,
+  fetchDailySummary,
+  fetchRecommendations,
+  Food,
+  Recommendation,
+  resolveFood,
+  saveProfile,
+} from "./src/api";
 import { normalizeScan, supportedBarcodeTypes } from "./src/scanner";
 
 const today = new Date().toISOString().slice(0, 10);
 
 export default function App() {
   const [permission, requestPermission] = useCameraPermissions();
-  const [mode, setMode] = useState<"dashboard" | "scanner" | "confirm">("dashboard");
+  const [mode, setMode] = useState<"dashboard" | "scanner" | "confirm" | "profile">("dashboard");
   const [food, setFood] = useState<Food | null>(null);
   const [mass, setMass] = useState("100");
   const [summary, setSummary] = useState<DailySummary | null>(null);
+  const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
+  const [allergies, setAllergies] = useState("");
+  const [consented, setConsented] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,8 +47,17 @@ export default function App() {
     }
   }
 
+  async function refreshRecommendations() {
+    try {
+      setRecommendation(await fetchRecommendations(today));
+    } catch {
+      setRecommendation(null);
+    }
+  }
+
   useEffect(() => {
     void refreshSummary();
+    void refreshRecommendations();
   }, []);
 
   async function handleScan(result: BarcodeScanningResult) {
@@ -65,10 +86,30 @@ export default function App() {
     try {
       await confirmMealItem(food.id, parsedMass, today);
       await refreshSummary();
+      await refreshRecommendations();
       setMode("dashboard");
       setFood(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Meal item could not be saved");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitProfile() {
+    if (!consented) {
+      setError("Consent is required to store this nutrition profile");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const normalized = allergies.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+      await saveProfile(normalized);
+      await refreshRecommendations();
+      setMode("dashboard");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Profile could not be saved");
     } finally {
       setBusy(false);
     }
@@ -147,6 +188,33 @@ export default function App() {
     );
   }
 
+  if (mode === "profile") {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.topBar}>
+            <Pressable style={styles.lightIconButton} onPress={() => setMode("dashboard")} accessibilityLabel="Back to dashboard">
+              <MaterialCommunityIcons name="arrow-left" size={24} color="#18302a" />
+            </Pressable>
+            <Text style={styles.topBarTitle}>Nutrition profile</Text>
+          </View>
+          <Text style={styles.eyebrow}>Safety constraints</Text>
+          <Text style={styles.foodName}>Foods that must be excluded</Text>
+          <Text style={styles.inputLabel}>Allergies, separated by commas</Text>
+          <TextInput style={styles.input} value={allergies} onChangeText={setAllergies} placeholder="gluten, peanut" />
+          <Pressable style={styles.consentRow} onPress={() => setConsented((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: consented }}>
+            <MaterialCommunityIcons name={consented ? "checkbox-marked" : "checkbox-blank-outline"} size={26} color="#176b55" />
+            <Text style={styles.consentText}>Store this information to personalize nutrition results.</Text>
+          </Pressable>
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <Pressable style={styles.primaryButton} onPress={submitProfile} disabled={busy}>
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Save profile</Text>}
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
@@ -156,7 +224,9 @@ export default function App() {
             <Text style={styles.eyebrow}>{today}</Text>
             <Text style={styles.title}>Today’s nutrition</Text>
           </View>
-          <View style={styles.brandMark}><Text style={styles.brandText}>FT</Text></View>
+          <Pressable style={styles.brandMark} onPress={() => setMode("profile")} accessibilityLabel="Edit nutrition profile">
+            <MaterialCommunityIcons name="account-outline" size={24} color="#18302a" />
+          </Pressable>
         </View>
         <View style={styles.summaryBand}>
           <Text style={styles.summaryLabel}>Recorded nutrients</Text>
@@ -171,6 +241,23 @@ export default function App() {
               <Text style={styles.nutrientValue}>{item.amount ?? "Unknown"} {item.amount ? item.unit : ""}</Text>
             </View>
           )) : <Text style={styles.empty}>No confirmed foods yet today.</Text>}
+        </View>
+        <Text style={styles.sectionTitle}>Suggested next foods</Text>
+        <View style={styles.recommendations}>
+          {recommendation?.items.length ? recommendation.items.slice(0, 3).map((item) => (
+            <View style={styles.recommendationRow} key={item.food_id}>
+              <MaterialCommunityIcons name="sprout-outline" size={22} color="#176b55" />
+              <View style={styles.recommendationCopy}>
+                <Text style={styles.recommendationName}>{item.name}</Text>
+                <Text style={styles.mutedLeft}>{item.reasons[0]?.message}</Text>
+              </View>
+            </View>
+          )) : (
+            <Pressable style={styles.profilePrompt} onPress={() => setMode("profile")}>
+              <Text style={styles.profilePromptText}>Set up profile for safety-filtered suggestions</Text>
+              <MaterialCommunityIcons name="arrow-right" size={20} color="#176b55" />
+            </Pressable>
+          )}
         </View>
       </ScrollView>
       <Pressable style={styles.scanButton} onPress={() => { setError(null); setMode("scanner"); }}>
@@ -219,4 +306,13 @@ const styles = StyleSheet.create({
   inputLabel: { color: "#38544c", fontWeight: "700", marginTop: 26, marginBottom: 8 },
   input: { height: 52, borderWidth: 1, borderColor: "#9ea9a3", backgroundColor: "#fff", paddingHorizontal: 14, fontSize: 18, color: "#18302a" },
   errorText: { color: "#9c331f", marginTop: 10 },
+  consentRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 24 },
+  consentText: { color: "#38544c", lineHeight: 21, flex: 1 },
+  recommendations: { borderTopWidth: 1, borderTopColor: "#c9cec7" },
+  recommendationRow: { flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#daddd7" },
+  recommendationCopy: { flex: 1 },
+  recommendationName: { color: "#18302a", fontWeight: "800", marginBottom: 4 },
+  mutedLeft: { color: "#61716c", lineHeight: 19 },
+  profilePrompt: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#daddd7" },
+  profilePromptText: { color: "#176b55", fontWeight: "700", flex: 1 },
 });

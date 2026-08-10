@@ -10,3 +10,5 @@
 | Product resolution mismatch | Medium | Medium | User confirmation/correction and provider/source display |
 | External provider outage | High | Medium | Adapter isolation, timeout/error categories, cached canonical records, local fixtures |
 | Premature clinical claims | Medium | Critical | Disabled feature boundary; dataset, validation, monitoring, and expert review gates |
+| Missing user authorization | High | Critical | Local-only user IDs; implement established auth and object-level authorization before deployment |
+| Mobile transitive dependency advisories | Medium | Medium | Track Expo-supported upgrades; do not force incompatible audit fixes; reassess each SDK upgrade |

@@ -21,7 +21,22 @@ class FixtureProductProvider:
                 ProviderNutrient("sodium", Decimal("0.18"), "g"),
             ),
             raw_payload={"fixture": True, "basis": "per_100g"},
-        )
+        ),
+        ("ean_13", "5012345678917"): ProviderFood(
+            source="foodtaste_fixture",
+            source_version="2026-08-11",
+            source_record_id="fixture-lentil-bowl-001",
+            name="Tomato Lentil Bowl",
+            brand="FoodTaste Demo",
+            allergens=(),
+            nutrients=(
+                ProviderNutrient("energy_kcal", Decimal("116"), "kcal"),
+                ProviderNutrient("protein", Decimal("7.9"), "g"),
+                ProviderNutrient("fiber", Decimal("7.3"), "g"),
+                ProviderNutrient("sodium", Decimal("0.21"), "g"),
+            ),
+            raw_payload={"fixture": True, "basis": "per_100g"},
+        ),
     }
 
     def resolve(self, scheme: str, value: str) -> ProviderFood | None:

@@ -1,0 +1,12 @@
+{
+  "code": "DEV-ADULT-BASELINE",
+  "name": "Development-only adult nutrition targets",
+  "jurisdiction": "DEV",
+  "source": "Synthetic development fixture; not medical guidance",
+  "version": "dev-1",
+  "effective_from": "2026-01-01",
+  "values": [
+    {"nutrient_code": "fiber", "amount": "30", "unit": "g", "target_type": "minimum", "age_min": 18, "age_max": 120},
+    {"nutrient_code": "sodium", "amount": "2.3", "unit": "g", "target_type": "maximum", "age_min": 18, "age_max": 120}
+  ]
+}

@@ -1,0 +1,12 @@
+.env
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.db
+*.egg-info/
+__pycache__/
+node_modules/
+.expo/
+dist/
+coverage/

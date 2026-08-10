@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "FoodTaste AI",
+    "slug": "foodtaste-ai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow FoodTaste AI to scan food package identifiers."
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.foodtaste.nutritionist"
+    },
+    "ios": {
+      "bundleIdentifier": "com.foodtaste.nutritionist"
+    }
+  }
+}

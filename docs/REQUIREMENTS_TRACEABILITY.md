@@ -1,0 +1,20 @@
+# Requirements Traceability
+
+| Original app function | Status | Evidence / next boundary |
+|---|---|---|
+| 1. User account and health profile | Planned | Profile/auth domain next; sensitive-data controls documented |
+| 2. Allergies and dietary restrictions | Planned | Hard-constraint model in Phase 2/3 |
+| 3. Taste and texture preferences | Planned | Preference core, proprietary extensions in Phase 6 |
+| 4. Packaged barcode/QR scanning | Implemented baseline | Expo scanner contract and `/foods/resolve`; EAN fixture |
+| 5. Product/food identification | Implemented baseline | Canonical fixture resolver; external adapters planned |
+| 6. Fresh/cooked food photography | Planned | Confirmed image job boundary in Phase 4 |
+| 7. Portion/weight estimation | Research | Benchmark-first, no production claims |
+| 8. Calories and nutrient composition | Implemented baseline | Versioned Decimal per-100g scaling and provenance |
+| 9. Add food to meals | Implemented baseline | Idempotent `MealItem` endpoint |
+| 10. Daily/weekly intake tracking | In progress | Daily API implemented; weekly/mobile views planned |
+| 11. Versioned nutrition targets | Planned | Guideline import/model in Phase 2 |
+| 12. Deficit/excess analysis | In progress | Pure gap states implemented; target integration next |
+| 13. Personalized recommendations | Planned | Deterministic constrained V1 in Phase 3 |
+| 14. Explain recommendation reasons | Planned | Structured reason contract in Phase 3 |
+| 15. Food provenance/traceability | Deferred | Data provenance active; GS1/EPCIS-compatible trace model later |
+| 16. Consumer/nutritionist/producer ecosystem | Deferred | Marketplace and producer contexts intentionally not built |

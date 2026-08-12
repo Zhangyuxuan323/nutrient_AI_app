@@ -13,6 +13,7 @@
 - Versioned cohort-aware development guideline fixture and structured nutrient gap states.
 - Deterministic recommendation ranking, allergen filtering, structured reasons, audit records, and feedback events.
 - Expo scanner, confirmation, dashboard, profile consent, and recommendation explanation workflow.
+- Mobile upgraded to Expo SDK 54 with React 19.1, React Native 0.81, explicit New Architecture, current Expo Go support, and Expo Web dependencies.
 - Validated JPEG/PNG image upload, local object-storage adapter, persisted scan job, replaceable recognition provider, model version, confidence/warnings, and mandatory confirmation state.
 
 ## Tests passing

@@ -7,11 +7,12 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from foodtaste_api.config import get_settings
 from foodtaste_api.database import Base, SessionFactory
+from foodtaste_api.food_catalog.fixtures import ensure_development_food_catalog
 from foodtaste_api.food_resolution.service import FoodNotFoundError, FoodResolver
 from foodtaste_api.guidelines.service import evaluate_target, targets_for_profile
 from foodtaste_api.models import (
@@ -21,7 +22,9 @@ from foodtaste_api.models import (
     Profile,
     RecommendationFeedback,
     RecommendationRecord,
+    ScanConfirmation,
     ScanJob,
+    now_utc,
 )
 from foodtaste_api.nutrition.calculations import (
     CALCULATION_VERSION,
@@ -31,7 +34,7 @@ from foodtaste_api.nutrition.calculations import (
 from foodtaste_api.providers.fixtures import FixtureProductProvider
 from foodtaste_api.recommendations.engine import CandidateFood, NutrientNeed, rank_candidates
 from foodtaste_api.scanning.storage import LocalObjectStorage, ObjectStorage
-from foodtaste_api.scanning.vision import FixtureFoodRecognitionProvider
+from foodtaste_api.scanning.vision import FixtureFoodRecognitionProvider, FoodRecognitionProvider
 from foodtaste_api.schemas import (
     DailySummary,
     FeedbackInput,
@@ -42,6 +45,7 @@ from foodtaste_api.schemas import (
     MealItemResponse,
     NutrientGapResponse,
     NutrientValue,
+    NutritionPreviewResponse,
     NutritionStateResponse,
     NutritionTargetResponse,
     NutritionTotal,
@@ -50,6 +54,8 @@ from foodtaste_api.schemas import (
     RecommendationItemResponse,
     RecommendationReasonResponse,
     RecommendationResponse,
+    ScanConfirmationInput,
+    ScanConfirmationResponse,
     ScanJobResponse,
 )
 
@@ -115,6 +121,7 @@ def gap_response(gap: NutrientGap) -> NutrientGapResponse:
 def create_app(
     session_factory: sessionmaker[Session] = SessionFactory,
     object_storage: ObjectStorage | None = None,
+    recognition_provider: FoodRecognitionProvider | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):  # type: ignore[no-untyped-def]
@@ -132,7 +139,7 @@ def create_app(
     app.state.session_factory = session_factory
     resolver = FoodResolver([FixtureProductProvider()])
     storage = object_storage or LocalObjectStorage()
-    vision_provider = FixtureFoodRecognitionProvider()
+    vision_provider = recognition_provider or FixtureFoodRecognitionProvider()
 
     def session_dependency(request: Request):  # type: ignore[no-untyped-def]
         with request.app.state.session_factory() as session:
@@ -153,6 +160,18 @@ def create_app(
         except FoodNotFoundError as error:
             raise HTTPException(status_code=404, detail="Product not found") from error
 
+    @app.get("/api/v1/foods/search", response_model=list[FoodResponse])
+    def search_foods(query: str, session: SessionDependency) -> list[FoodResponse]:
+        ensure_development_food_catalog(session)
+        foods = session.scalars(
+            select(Food)
+            .options(selectinload(Food.nutrients), selectinload(Food.source))
+            .where(func.lower(Food.name).contains(query.strip().lower()))
+            .order_by(Food.name)
+            .limit(20)
+        ).all()
+        return [food_response(food) for food in foods]
+
     @app.get("/api/v1/foods/{food_id}", response_model=FoodResponse)
     def get_food(food_id: str, session: SessionDependency) -> FoodResponse:
         food = session.scalar(
@@ -164,35 +183,81 @@ def create_app(
             raise HTTPException(status_code=404, detail="Food not found")
         return food_response(food)
 
-    @app.post(
-        "/api/v1/meal-items", response_model=MealItemResponse, status_code=status.HTTP_201_CREATED
+    @app.get(
+        "/api/v1/foods/{food_id}/nutrition-preview",
+        response_model=NutritionPreviewResponse,
     )
-    def add_meal_item(payload: MealItemInput, session: SessionDependency) -> MealItem:
+    def preview_food_nutrition(
+        food_id: str,
+        mass_g: Annotated[Decimal, Query(gt=0, le=10000)],
+        session: SessionDependency,
+    ) -> NutritionPreviewResponse:
+        food = session.scalar(
+            select(Food).options(selectinload(Food.nutrients)).where(Food.id == food_id)
+        )
+        if food is None:
+            raise HTTPException(status_code=404, detail="Food not found")
+        return NutritionPreviewResponse(
+            food_id=food.id,
+            consumed_mass_g=mass_g,
+            nutrients=[
+                NutritionTotal(
+                    code=nutrient.nutrient_code,
+                    amount=amount_consumed(nutrient.amount_per_100g, mass_g),
+                    unit=nutrient.unit,
+                )
+                for nutrient in food.nutrients
+            ],
+            calculation_version=CALCULATION_VERSION,
+        )
+
+    def persist_meal_item(
+        session: Session,
+        *,
+        user_id: str,
+        food: Food,
+        consumed_mass_g: Decimal,
+        consumed_on: date,
+        idempotency_key: str,
+    ) -> MealItem:
         duplicate = session.scalar(
-            select(MealItem).where(MealItem.idempotency_key == payload.idempotency_key)
+            select(MealItem).where(MealItem.idempotency_key == idempotency_key)
         )
         if duplicate:
             return duplicate
-        food = session.get(Food, payload.food_id)
-        if food is None:
-            raise HTTPException(status_code=404, detail="Food not found")
         meal = session.scalar(
-            select(Meal).where(
-                Meal.user_id == payload.user_id, Meal.consumed_on == payload.consumed_on
-            )
+            select(Meal).where(Meal.user_id == user_id, Meal.consumed_on == consumed_on)
         )
         if meal is None:
-            meal = Meal(user_id=payload.user_id, consumed_on=payload.consumed_on)
+            meal = Meal(user_id=user_id, consumed_on=consumed_on)
             session.add(meal)
             session.flush()
         item = MealItem(
             meal=meal,
             food=food,
-            consumed_mass_g=payload.consumed_mass_g,
-            idempotency_key=payload.idempotency_key,
+            consumed_mass_g=consumed_mass_g,
+            idempotency_key=idempotency_key,
             calculation_version=CALCULATION_VERSION,
         )
         session.add(item)
+        session.flush()
+        return item
+
+    @app.post(
+        "/api/v1/meal-items", response_model=MealItemResponse, status_code=status.HTTP_201_CREATED
+    )
+    def add_meal_item(payload: MealItemInput, session: SessionDependency) -> MealItem:
+        food = session.get(Food, payload.food_id)
+        if food is None:
+            raise HTTPException(status_code=404, detail="Food not found")
+        item = persist_meal_item(
+            session,
+            user_id=payload.user_id,
+            food=food,
+            consumed_mass_g=payload.consumed_mass_g,
+            consumed_on=payload.consumed_on,
+            idempotency_key=payload.idempotency_key,
+        )
         session.commit()
         return item
 
@@ -394,7 +459,12 @@ def create_app(
         return FeedbackResponse(id=feedback.id, event_type=feedback.event_type)
 
     def scan_response(job: ScanJob) -> ScanJobResponse:
-        return ScanJobResponse(id=job.id, status=job.status, **job.result)
+        return ScanJobResponse(
+            id=job.id,
+            status=job.status,
+            recognition_provider=job.provider,
+            **job.result,
+        )
 
     @app.post(
         "/api/v1/scans/images",
@@ -415,13 +485,47 @@ def create_app(
             raise HTTPException(status_code=413, detail="Image must be between 1 byte and 10 MB")
         object_key = f"images/{uuid4()}{extension}"
         storage.put(object_key, content)
-        result = vision_provider.recognize(object_key)
+        catalog = ensure_development_food_catalog(session)
+        foods_by_name = {food.name.lower(): food for food in catalog}
+        try:
+            result = vision_provider.recognize(object_key)
+        except Exception as error:
+            job = ScanJob(
+                user_id=user_id,
+                scan_type="image",
+                status="failed",
+                object_key=object_key,
+                provider=vision_provider.name,
+                model_version="unknown",
+                result={
+                    "food_candidates": [],
+                    "portion_g": None,
+                    "portion_method": "user_required",
+                    "confidence": "0",
+                    "model_version": "unknown",
+                    "warnings": ["Food recognition could not be completed."],
+                    "requires_confirmation": True,
+                },
+                requires_confirmation=True,
+            )
+            session.add(job)
+            session.commit()
+            raise HTTPException(
+                status_code=502,
+                detail={
+                    "message": "Food recognition could not be completed.",
+                    "scan_job_id": job.id,
+                },
+            ) from error
         result_payload: dict[str, object] = {
             "food_candidates": [
                 {
                     "label": candidate.label,
                     "confidence": str(candidate.confidence),
-                    "food_id": candidate.food_id,
+                    "food_id": (
+                        candidate.food_id
+                        or getattr(foods_by_name.get(candidate.label.lower()), "id", None)
+                    ),
                 }
                 for candidate in result.food_candidates
             ],
@@ -437,7 +541,7 @@ def create_app(
             scan_type="image",
             status="awaiting_confirmation",
             object_key=object_key,
-            provider="fixture",
+            provider=vision_provider.name,
             model_version=result.model_version,
             result=result_payload,
             requires_confirmation=True,
@@ -452,6 +556,85 @@ def create_app(
         if job is None:
             raise HTTPException(status_code=404, detail="Scan not found")
         return scan_response(job)
+
+    @app.post("/api/v1/scans/{scan_id}/cancel", status_code=status.HTTP_204_NO_CONTENT)
+    def cancel_scan(scan_id: str, session: SessionDependency) -> None:
+        job = session.get(ScanJob, scan_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Scan not found")
+        if job.status != "awaiting_confirmation":
+            raise HTTPException(status_code=409, detail="Scan cannot be cancelled")
+        job.status = "cancelled"
+        session.commit()
+
+    @app.delete("/api/v1/scans/{scan_id}/image", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_scan_image(scan_id: str, session: SessionDependency) -> None:
+        job = session.get(ScanJob, scan_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Scan not found")
+        storage.delete(job.object_key)
+        job.image_deleted_at = now_utc()
+        session.commit()
+
+    @app.post(
+        "/api/v1/scans/{scan_id}/confirm",
+        response_model=ScanConfirmationResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def confirm_image_scan(
+        scan_id: str,
+        payload: ScanConfirmationInput,
+        session: SessionDependency,
+    ) -> ScanConfirmationResponse:
+        job = session.get(ScanJob, scan_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Scan not found")
+        if job.status != "awaiting_confirmation":
+            raise HTTPException(status_code=409, detail="Scan is not awaiting confirmation")
+        food = session.scalar(
+            select(Food)
+            .options(selectinload(Food.nutrients), selectinload(Food.source))
+            .where(Food.id == payload.food_id)
+        )
+        if food is None:
+            raise HTTPException(status_code=404, detail="Food not found")
+        profile = session.scalar(select(Profile).where(Profile.user_id == job.user_id))
+        if profile and set(profile.allergies) & set(food.allergens):
+            raise HTTPException(status_code=409, detail="This food conflicts with a saved allergy")
+
+        candidates = job.result.get("food_candidates", [])
+        first_candidate = candidates[0] if isinstance(candidates, list) and candidates else None
+        suggested_food_id = (
+            first_candidate.get("food_id") if isinstance(first_candidate, dict) else None
+        )
+        meal_item = persist_meal_item(
+            session,
+            user_id=job.user_id,
+            food=food,
+            consumed_mass_g=payload.consumed_mass_g,
+            consumed_on=payload.consumed_on,
+            idempotency_key=payload.idempotency_key,
+        )
+        identity_corrected = suggested_food_id != food.id
+        confirmation = ScanConfirmation(
+            scan_job_id=job.id,
+            selected_food_id=food.id,
+            suggested_food_id=suggested_food_id,
+            meal_item_id=meal_item.id,
+            portion_g=payload.consumed_mass_g,
+            identity_corrected=identity_corrected,
+        )
+        job.status = "confirmed"
+        job.requires_confirmation = False
+        session.add(confirmation)
+        session.commit()
+        return ScanConfirmationResponse(
+            scan_job_id=job.id,
+            status=job.status,
+            food=food_response(food),
+            meal_item=MealItemResponse.model_validate(meal_item, from_attributes=True),
+            identity_corrected=identity_corrected,
+        )
 
     return app
 

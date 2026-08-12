@@ -28,6 +28,8 @@ npx expo start
 
 Open the QR code with the current Expo Go on iPhone. If LAN discovery is unavailable, use `npx expo start --tunnel`. Tunnel mode uses the locally declared `@expo/ngrok` package. Camera permission is requested by the `expo-camera` config plugin; the scanner supports EAN-13, EAN-8, UPC-A, UPC-E, QR, and Data Matrix identifiers.
 
+“Photograph food” is a separate Phase 4 workflow: capture or retake a photo, review recognition candidates and confidence, correct through canonical catalog search, enter consumed grams manually, preview server-calculated nutrition, and explicitly add the item to the meal. Local recognition is intentionally a deterministic Apple/Banana/Carrot fixture, not a trained model, and automatic portion estimation is not implemented.
+
 ### Physical iPhone with WSL 2
 
 Expo tunnel mode tunnels Metro only; it does not expose FastAPI. WSL 2 NAT also does not expose a Linux listener on the Windows Wi-Fi address by default. Once per WSL address change, run `infra/windows/Enable-FoodTasteDeviceApi.ps1` from an **Administrator PowerShell**. The script creates a reversible port proxy and a TCP 8002 firewall rule limited to the Windows Private profile and local subnet.

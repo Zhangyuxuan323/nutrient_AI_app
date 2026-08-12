@@ -28,12 +28,13 @@ import {
   saveProfile,
 } from "./src/api";
 import { normalizeScan, supportedBarcodeTypes } from "./src/scanner";
+import { PhotographFoodFlow } from "./src/PhotographFoodFlow";
 
 const today = new Date().toISOString().slice(0, 10);
 
 export default function App() {
   const [permission, requestPermission] = useCameraPermissions();
-  const [mode, setMode] = useState<"dashboard" | "scanner" | "confirm" | "profile">("dashboard");
+  const [mode, setMode] = useState<"dashboard" | "scanner" | "confirm" | "profile" | "photo">("dashboard");
   const [food, setFood] = useState<Food | null>(null);
   const [mass, setMass] = useState("100");
   const [summary, setSummary] = useState<DailySummary | null>(null);
@@ -148,6 +149,16 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function photoAdded() {
+    await refreshSummary();
+    await refreshRecommendations();
+    setMode("dashboard");
+  }
+
+  if (mode === "photo") {
+    return <PhotographFoodFlow date={today} onCancel={() => setMode("dashboard")} onAdded={photoAdded} />;
   }
 
   if (mode === "scanner") {
@@ -307,10 +318,16 @@ export default function App() {
           )}
         </View>
       </ScrollView>
-      <Pressable style={styles.scanButton} onPress={() => { setError(null); setMode("scanner"); }}>
-        <MaterialCommunityIcons name="barcode-scan" size={24} color="#fff" />
-        <Text style={styles.primaryButtonText}>Scan packaged food</Text>
-      </Pressable>
+      <View style={styles.actionBar}>
+        <Pressable style={styles.actionButton} onPress={() => { setError(null); setMode("scanner"); }}>
+          <MaterialCommunityIcons name="barcode-scan" size={23} color="#fff" />
+          <Text style={styles.actionButtonText}>Scan barcode</Text>
+        </Pressable>
+        <Pressable style={styles.photoButton} onPress={() => { setError(null); setMode("photo"); }}>
+          <MaterialCommunityIcons name="camera-outline" size={23} color="#18302a" />
+          <Text style={styles.photoButtonText}>Photograph food</Text>
+        </Pressable>
+      </View>
     </SafeAreaView>
   );
 }
@@ -335,7 +352,11 @@ const styles = StyleSheet.create({
   nutrientName: { color: "#38544c", textTransform: "capitalize" },
   nutrientValue: { color: "#18302a", fontWeight: "700" },
   empty: { color: "#61716c", paddingVertical: 24 },
-  scanButton: { position: "absolute", left: 22, right: 22, bottom: 24, height: 56, backgroundColor: "#176b55", flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center" },
+  actionBar: { position: "absolute", left: 16, right: 16, bottom: 18, flexDirection: "row", gap: 10 },
+  actionButton: { flex: 1, height: 56, backgroundColor: "#176b55", flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  actionButtonText: { color: "#fff", fontWeight: "800", fontSize: 14 },
+  photoButton: { flex: 1, height: 56, backgroundColor: "#e0b23d", flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  photoButtonText: { color: "#18302a", fontWeight: "800", fontSize: 14 },
   primaryButton: { height: 54, backgroundColor: "#176b55", alignItems: "center", justifyContent: "center", paddingHorizontal: 24, marginTop: 20 },
   primaryButtonText: { color: "#fff", fontWeight: "800", fontSize: 16 },
   permission: { flex: 1, backgroundColor: "#f6f4ec", alignItems: "center", justifyContent: "center", padding: 32, gap: 14 },

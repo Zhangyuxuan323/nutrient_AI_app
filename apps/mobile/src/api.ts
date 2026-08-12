@@ -56,6 +56,29 @@ export interface Profile {
   consent_version: string;
 }
 
+export interface VisionCandidate {
+  label: string;
+  confidence: string;
+  food_id: string | null;
+}
+
+export interface ImageScanJob {
+  id: string;
+  status: string;
+  food_candidates: VisionCandidate[];
+  recognition_provider: string;
+  model_version: string;
+  warnings: string[];
+  requires_confirmation: boolean;
+}
+
+export interface NutritionPreview {
+  food_id: string;
+  consumed_mass_g: string;
+  nutrients: Array<{ code: string; amount: string | null; unit: string }>;
+  calculation_version: string;
+}
+
 export type ApiErrorCategory = "unreachable" | "timeout" | "http" | "malformed";
 
 export class ApiError extends Error {
@@ -70,14 +93,16 @@ export class ApiError extends Error {
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
+    const headers = new Headers(init?.headers);
+    if (!(init?.body instanceof FormData)) headers.set("Content-Type", "application/json");
     response = await fetch(`${API_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers,
       signal: controller.signal,
     });
   } catch (error) {
@@ -89,8 +114,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     clearTimeout(timeout);
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new ApiError(body?.detail ?? "The FoodTaste service returned an error.", "http", response.status);
+    const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    const detail = typeof body?.detail === "string" ? body.detail : "The FoodTaste service returned an error.";
+    throw new ApiError(detail, "http", response.status);
   }
   try {
     return (await response.json()) as T;
@@ -149,4 +175,44 @@ export function fetchProfile(): Promise<Profile> {
 export function fetchRecommendations(date: string): Promise<Recommendation> {
   const query = new URLSearchParams({ user_id: "local-demo-user", date });
   return request(`/api/v1/recommendations?${query}`);
+}
+
+export function fetchFood(foodId: string): Promise<Food> {
+  return request(`/api/v1/foods/${foodId}`);
+}
+
+export function searchFoods(query: string): Promise<Food[]> {
+  return request(`/api/v1/foods/search?${new URLSearchParams({ query })}`);
+}
+
+export function uploadFoodPhoto(uri: string): Promise<ImageScanJob> {
+  const body = new FormData();
+  body.append("image", { uri, name: "food-photo.jpg", type: "image/jpeg" } as unknown as Blob);
+  return request("/api/v1/scans/images?user_id=local-demo-user", { method: "POST", body }, 30000);
+}
+
+export async function cancelPhotoScan(scanId: string): Promise<void> {
+  await request(`/api/v1/scans/${scanId}/cancel`, { method: "POST" });
+}
+
+export function previewFoodNutrition(foodId: string, massG: number): Promise<NutritionPreview> {
+  const query = new URLSearchParams({ mass_g: String(massG) });
+  return request(`/api/v1/foods/${foodId}/nutrition-preview?${query}`);
+}
+
+export async function confirmPhotoScan(
+  scanId: string,
+  foodId: string,
+  massG: number,
+  date: string,
+): Promise<void> {
+  await request(`/api/v1/scans/${scanId}/confirm`, {
+    method: "POST",
+    body: JSON.stringify({
+      food_id: foodId,
+      consumed_mass_g: massG,
+      consumed_on: date,
+      idempotency_key: `photo-${scanId}-${Date.now()}`,
+    }),
+  });
 }

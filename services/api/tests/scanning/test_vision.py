@@ -7,4 +7,4 @@ def test_fixture_recognition_cannot_bypass_confirmation() -> None:
     assert result.requires_confirmation is True
     assert result.portion_g is None
     assert result.portion_method == "user_required"
-    assert result.model_version == "fixture-no-model-v1"
+    assert result.model_version == "fixture-candidates-v2"

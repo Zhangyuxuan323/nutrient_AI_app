@@ -57,6 +57,13 @@ class DailySummary(BaseModel):
     calculation_version: str
 
 
+class NutritionPreviewResponse(BaseModel):
+    food_id: str
+    consumed_mass_g: Decimal
+    nutrients: list[NutritionTotal]
+    calculation_version: str
+
+
 class ProfileInput(BaseModel):
     birth_year: int | None = Field(default=None, ge=1900, le=2100)
     sex: str | None = Field(default=None, max_length=30)
@@ -154,6 +161,22 @@ class ScanJobResponse(BaseModel):
     portion_g: Decimal | None
     portion_method: str
     confidence: Decimal
+    recognition_provider: str
     model_version: str
     warnings: list[str]
     requires_confirmation: bool
+
+
+class ScanConfirmationInput(BaseModel):
+    food_id: str
+    consumed_mass_g: Decimal = Field(gt=0, le=10000)
+    consumed_on: date
+    idempotency_key: str = Field(min_length=8, max_length=100)
+
+
+class ScanConfirmationResponse(BaseModel):
+    scan_job_id: str
+    status: str
+    food: FoodResponse
+    meal_item: MealItemResponse
+    identity_corrected: bool

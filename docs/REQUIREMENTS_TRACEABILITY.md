@@ -7,10 +7,10 @@
 | 3. Taste and texture preferences | In progress | Taste preference field/ranking hook active; catalog attributes planned in Phase 6 |
 | 4. Packaged barcode/QR scanning | Implemented baseline | Expo scanner contract and `/foods/resolve`; EAN fixture |
 | 5. Product/food identification | Implemented baseline | Canonical fixture resolver; external adapters planned |
-| 6. Fresh/cooked food photography | In progress | Upload/job/provider baseline active; mobile capture and correction next |
+| 6. Fresh/cooked food photography | Implemented baseline | Physical capture/retake, upload/job/provider, confidence, canonical candidate correction/search, retry/cancel, and explicit confirmation |
 | 7. Portion/weight estimation | Research | Benchmark-first, no production claims |
 | 8. Calories and nutrient composition | Implemented baseline | Versioned Decimal per-100g scaling and provenance |
-| 9. Add food to meals | Implemented baseline | Idempotent `MealItem` endpoint |
+| 9. Add food to meals | Implemented baseline | Idempotent barcode and photo confirmation create canonical `MealItem` records |
 | 10. Daily/weekly intake tracking | In progress | Daily API implemented; weekly/mobile views planned |
 | 11. Versioned nutrition targets | In progress | Versioned model/selector active with clearly marked synthetic fixture; validated imports pending |
 | 12. Deficit/excess analysis | Implemented baseline | Minimum/maximum/within/unknown states exposed by API |

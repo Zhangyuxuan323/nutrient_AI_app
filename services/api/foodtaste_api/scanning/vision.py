@@ -22,16 +22,24 @@ class VisionFoodResult:
 
 
 class FoodRecognitionProvider(Protocol):
+    name: str
+
     def recognize(self, object_key: str) -> VisionFoodResult: ...
 
 
 class FixtureFoodRecognitionProvider:
+    name = "foodtaste_development_fixture"
+
     def recognize(self, object_key: str) -> VisionFoodResult:
         return VisionFoodResult(
-            food_candidates=(VisionCandidate("unknown prepared food", Decimal("0.25")),),
+            food_candidates=(
+                VisionCandidate("Apple", Decimal("0.82")),
+                VisionCandidate("Banana", Decimal("0.64")),
+                VisionCandidate("Carrot", Decimal("0.41")),
+            ),
             portion_g=None,
             portion_method="user_required",
-            confidence=Decimal("0.25"),
-            model_version="fixture-no-model-v1",
-            warnings=("Fixture recognition only; select the food and enter the consumed amount.",),
+            confidence=Decimal("0.82"),
+            model_version="fixture-candidates-v2",
+            warnings=("Development recognition fixture; confirm the food and enter grams.",),
         )

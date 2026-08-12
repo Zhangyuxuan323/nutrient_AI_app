@@ -1,0 +1,1 @@
+"""Canonical FoodTaste food catalog."""

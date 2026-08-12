@@ -186,4 +186,18 @@ class ScanJob(Base):
     model_version: Mapped[str] = mapped_column(String(80))
     result: Mapped[dict[str, object]] = mapped_column(JSON)
     requires_confirmation: Mapped[bool] = mapped_column(default=True)
+    image_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ScanConfirmation(Base):
+    __tablename__ = "scan_confirmations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    scan_job_id: Mapped[str] = mapped_column(ForeignKey("scan_jobs.id"), unique=True)
+    selected_food_id: Mapped[str] = mapped_column(ForeignKey("foods.id"))
+    suggested_food_id: Mapped[str | None] = mapped_column(ForeignKey("foods.id"))
+    meal_item_id: Mapped[str] = mapped_column(ForeignKey("meal_items.id"), unique=True)
+    portion_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    identity_corrected: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

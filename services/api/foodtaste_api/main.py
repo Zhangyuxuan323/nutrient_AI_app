@@ -6,9 +6,11 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
+from foodtaste_api.config import get_settings
 from foodtaste_api.database import Base, SessionFactory
 from foodtaste_api.food_resolution.service import FoodNotFoundError, FoodResolver
 from foodtaste_api.guidelines.service import evaluate_target, targets_for_profile
@@ -120,6 +122,13 @@ def create_app(
         yield
 
     app = FastAPI(title="FoodTaste AI Nutritionist API", version="0.1.0", lifespan=lifespan)
+    if get_settings().environment == "development":
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["http://localhost:8081", "http://localhost:19006"],
+            allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+            allow_headers=["Content-Type"],
+        )
     app.state.session_factory = session_factory
     resolver = FoodResolver([FixtureProductProvider()])
     storage = object_storage or LocalObjectStorage()
@@ -230,6 +239,22 @@ def create_app(
             for key, value in payload.model_dump().items():
                 setattr(profile, key, value)
         session.commit()
+        return ProfileResponse(
+            user_id=profile.user_id,
+            birth_year=profile.birth_year,
+            sex=profile.sex,
+            jurisdiction=profile.jurisdiction,
+            allergies=profile.allergies,
+            dietary_restrictions=profile.dietary_restrictions,
+            taste_preferences=profile.taste_preferences,
+            goals=profile.goals,
+            consent_version=profile.consent_version,
+            consented_at=profile.consented_at,
+        )
+
+    @app.get("/api/v1/profiles/{user_id}", response_model=ProfileResponse)
+    def get_profile(user_id: str, session: SessionDependency) -> ProfileResponse:
+        profile = require_profile(session, user_id)
         return ProfileResponse(
             user_id=profile.user_id,
             birth_year=profile.birth_year,

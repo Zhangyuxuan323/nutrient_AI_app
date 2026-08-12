@@ -1,7 +1,10 @@
-.PHONY: api test lint typecheck migrate mobile
+.PHONY: api api-device mobile-device test lint typecheck migrate mobile
 
 api:
 	PYTHONPATH=services/api uvicorn foodtaste_api.main:app --reload
+
+api-device:
+	FOODTASTE_DATABASE_URL=$${FOODTASTE_DATABASE_URL:-postgresql+psycopg://foodtaste:foodtaste@localhost:5432/foodtaste} FOODTASTE_ENVIRONMENT=development PYTHONPATH=services/api uvicorn foodtaste_api.main:app --host 0.0.0.0 --port 8002 --reload
 
 test:
 	python3 -m pytest
@@ -17,3 +20,6 @@ migrate:
 
 mobile:
 	cd apps/mobile && npm start
+
+mobile-device:
+	./scripts/start-mobile-device.sh

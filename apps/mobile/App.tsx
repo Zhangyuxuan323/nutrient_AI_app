@@ -14,10 +14,14 @@ import {
 } from "react-native";
 
 import {
+  ApiError,
+  API_URL,
+  checkApiHealth,
   confirmMealItem,
   DailySummary,
   fetchDailySummary,
   fetchRecommendations,
+  fetchProfile,
   Food,
   Recommendation,
   resolveFood,
@@ -36,6 +40,8 @@ export default function App() {
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
   const [allergies, setAllergies] = useState("");
   const [consented, setConsented] = useState(false);
+  const [apiStatus, setApiStatus] = useState<"checking" | "reachable" | "unreachable">("checking");
+  const [apiCategory, setApiCategory] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,9 +61,36 @@ export default function App() {
     }
   }
 
+  async function refreshApiStatus() {
+    setApiStatus("checking");
+    try {
+      await checkApiHealth();
+      setApiStatus("reachable");
+      setApiCategory(null);
+    } catch (caught) {
+      setApiStatus("unreachable");
+      setApiCategory(caught instanceof ApiError ? caught.category : "unknown");
+    }
+  }
+
+  async function openProfile() {
+    setError(null);
+    try {
+      const profile = await fetchProfile();
+      setAllergies(profile.allergies.join(", "));
+      setConsented(true);
+    } catch (caught) {
+      if (!(caught instanceof ApiError && caught.status === 404)) {
+        setError(caught instanceof Error ? caught.message : "Profile could not be loaded");
+      }
+    }
+    setMode("profile");
+  }
+
   useEffect(() => {
     void refreshSummary();
     void refreshRecommendations();
+    void refreshApiStatus();
   }, []);
 
   async function handleScan(result: BarcodeScanningResult) {
@@ -106,6 +139,8 @@ export default function App() {
     try {
       const normalized = allergies.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
       await saveProfile(normalized);
+      const persisted = await fetchProfile();
+      setAllergies(persisted.allergies.join(", "));
       await refreshRecommendations();
       setMode("dashboard");
     } catch (caught) {
@@ -180,6 +215,18 @@ export default function App() {
           <Text style={styles.inputLabel}>Amount consumed (g)</Text>
           <TextInput style={styles.input} value={mass} onChangeText={setMass} keyboardType="decimal-pad" />
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {__DEV__ ? (
+            <View style={styles.diagnostics}>
+              <View style={styles.diagnosticHeader}>
+                <Text style={styles.diagnosticTitle}>Development connection</Text>
+                <Pressable onPress={refreshApiStatus} accessibilityLabel="Retry API health check">
+                  <MaterialCommunityIcons name="refresh" size={21} color="#176b55" />
+                </Pressable>
+              </View>
+              <Text style={styles.diagnosticText}>API: {API_URL}</Text>
+              <Text style={styles.diagnosticText}>Status: {apiStatus}{apiCategory ? ` (${apiCategory})` : ""}</Text>
+            </View>
+          ) : null}
           <Pressable style={styles.primaryButton} onPress={confirm} disabled={busy}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Add to today</Text>}
           </Pressable>
@@ -224,7 +271,7 @@ export default function App() {
             <Text style={styles.eyebrow}>{today}</Text>
             <Text style={styles.title}>Today’s nutrition</Text>
           </View>
-          <Pressable style={styles.brandMark} onPress={() => setMode("profile")} accessibilityLabel="Edit nutrition profile">
+          <Pressable style={styles.brandMark} onPress={openProfile} accessibilityLabel="Edit nutrition profile">
             <MaterialCommunityIcons name="account-outline" size={24} color="#18302a" />
           </Pressable>
         </View>
@@ -315,4 +362,8 @@ const styles = StyleSheet.create({
   mutedLeft: { color: "#61716c", lineHeight: 19 },
   profilePrompt: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#daddd7" },
   profilePromptText: { color: "#176b55", fontWeight: "700", flex: 1 },
+  diagnostics: { marginTop: 22, padding: 14, backgroundColor: "#e8ece8", borderLeftWidth: 3, borderLeftColor: "#527067" },
+  diagnosticHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
+  diagnosticTitle: { color: "#18302a", fontWeight: "800" },
+  diagnosticText: { color: "#52635d", fontSize: 12, lineHeight: 18 },
 });

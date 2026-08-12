@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class IdentifierInput(BaseModel):
@@ -66,6 +66,12 @@ class ProfileInput(BaseModel):
     taste_preferences: list[str] = Field(default_factory=list, max_length=50)
     goals: list[str] = Field(default_factory=list, max_length=50)
     consent_version: str = Field(min_length=1, max_length=30)
+
+    @field_validator("allergies", "dietary_restrictions", "taste_preferences", "goals")
+    @classmethod
+    def normalize_terms(cls, values: list[str]) -> list[str]:
+        normalized = {value.strip().lower() for value in values if value.strip()}
+        return sorted(normalized)
 
 
 class ProfileResponse(ProfileInput):

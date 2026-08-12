@@ -20,7 +20,7 @@ def test_profile_targets_and_allergen_safe_recommendations(tmp_path: Path) -> No
             json={
                 "birth_year": 1990,
                 "jurisdiction": "DEV",
-                "allergies": ["gluten"],
+                "allergies": [" Gluten ", "PEANUT", "peanut"],
                 "dietary_restrictions": [],
                 "taste_preferences": [],
                 "goals": ["balanced_nutrition"],
@@ -28,6 +28,10 @@ def test_profile_targets_and_allergen_safe_recommendations(tmp_path: Path) -> No
             },
         )
         assert profile.status_code == 200
+        assert profile.json()["allergies"] == ["gluten", "peanut"]
+        persisted = client.get("/api/v1/profiles/local-demo-user")
+        assert persisted.status_code == 200
+        assert persisted.json()["allergies"] == ["gluten", "peanut"]
 
         state = client.get(
             "/api/v1/nutrition/state",

@@ -50,18 +50,59 @@ export interface Recommendation {
   calculation_version: string;
 }
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+export interface Profile {
+  user_id: string;
+  allergies: string[];
+  consent_version: string;
+}
+
+export type ApiErrorCategory = "unreachable" | "timeout" | "http" | "malformed";
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly category: ApiErrorCategory,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
+
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new ApiError("The FoodTaste service took too long to respond.", "timeout");
+    }
+    throw new ApiError("The FoodTaste service is not reachable.", "unreachable");
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(body?.detail ?? `Request failed (${response.status})`);
+    throw new ApiError(body?.detail ?? "The FoodTaste service returned an error.", "http", response.status);
   }
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ApiError("The FoodTaste service returned an unexpected response.", "malformed");
+  }
+}
+
+export async function checkApiHealth(): Promise<"reachable"> {
+  const result = await request<{ status: string }>("/health");
+  if (result.status !== "ok") throw new ApiError("Health response was not valid.", "malformed");
+  return "reachable";
 }
 
 export function resolveFood(identifier: ProductIdentifier): Promise<Food> {
@@ -99,6 +140,10 @@ export async function saveProfile(allergies: string[]): Promise<void> {
       consent_version: "dev-1",
     }),
   });
+}
+
+export function fetchProfile(): Promise<Profile> {
+  return request("/api/v1/profiles/local-demo-user");
 }
 
 export function fetchRecommendations(date: string): Promise<Recommendation> {

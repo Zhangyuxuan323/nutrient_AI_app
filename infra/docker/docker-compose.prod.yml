@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: foodtaste
+      POSTGRES_USER: foodtaste
+      POSTGRES_PASSWORD: ${FOODTASTE_POSTGRES_PASSWORD:?set FOODTASTE_POSTGRES_PASSWORD in .env}
+    # Not published to the host: only the api container talks to it.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foodtaste"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - foodtaste_postgres:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    restart: always
+    env_file:
+      - .env
+    environment:
+      FOODTASTE_DATABASE_URL: postgresql+psycopg://foodtaste:${FOODTASTE_POSTGRES_PASSWORD}@postgres:5432/foodtaste
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  foodtaste_postgres:

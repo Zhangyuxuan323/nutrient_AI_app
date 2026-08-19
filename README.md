@@ -103,3 +103,18 @@ After any Wi-Fi network/address change, re-run `Enable-FoodTasteDeviceApi.ps1` b
 The final mobile value always follows `EXPO_PUBLIC_API_URL=http://<current-windows-wifi-ip>:8002`; neither `localhost` nor the WSL `172.x` address is valid from the phone. `.env.example` is documentation and is not loaded by Expo from `apps/mobile`. To remove Windows forwarding, run `infra/windows/Disable-FoodTasteDeviceApi.ps1` from Administrator PowerShell. See `docs/MOBILE_NETWORK_DEBUG.md` for the measured test matrix and troubleshooting evidence.
 
 Run `npm run typecheck` for TypeScript validation and `npm run web` to start Expo Web. `npx expo-doctor` should report all checks passing after dependency changes.
+
+## Cloud deployment (demo stage)
+
+The API and Postgres run continuously on a single AWS EC2 instance (`infra/docker/docker-compose.prod.yml`), so testers can use Expo Go without the developer's laptop staying on. This is a demo-stage setup for a handful of testers, not a scaling architecture.
+
+Testers point Expo Go at the server instead of a LAN/tunnel address:
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_API_URL=http://<server-elastic-ip>:8000 npm start
+```
+
+To redeploy after making changes, ask whoever holds the SSH key to run `./scripts/deploy.sh` (reads the server address from the gitignored `infra/aws/host.txt`; rsyncs the repo and rebuilds containers, leaving the server's `.env` secrets untouched). The server's `.env` is never committed; it holds `FOODTASTE_AUTH_SECRET`, `FOODTASTE_POSTGRES_PASSWORD`, and `FOODTASTE_GEMINI_API_KEY` generated/copied at provisioning time.
+
+See `docs/DECISIONS.md` (ADR-011) for why EC2 + Docker Compose was chosen over other AWS options at this stage.

@@ -12,3 +12,4 @@
 - **ADR-008 Clinical isolation:** clinical functionality is disabled by default and cannot be inferred from general wellness features.
 - **ADR-009 No blockchain in MVP:** PostgreSQL audit records precede any distributed-ledger decision.
 - **ADR-010 Python 3.10 baseline:** selected to match the available local runtime; CI also validates on modern Python.
+- **ADR-011 Single EC2 instance for demo deployment:** a t3.micro (free-tier eligible) running the existing `docker-compose` stack (Postgres + API containers) keeps the deployment identical to local development and needs no new orchestration for under 10 testers. An Elastic IP keeps the address stable across stops/reboots; restart policies bring containers back after a host reboot. Reconsider (RDS, ECS/Fargate, autoscaling) only once user count or reliability needs grow beyond a single box.

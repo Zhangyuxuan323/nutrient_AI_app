@@ -11,3 +11,4 @@ node_modules/
 .foodtaste-storage/
 dist/
 coverage/
+infra/aws/host.txt

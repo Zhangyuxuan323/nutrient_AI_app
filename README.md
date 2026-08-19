@@ -14,35 +14,92 @@ make api
 
 The API is available at `http://localhost:8000/docs`. Run `make test`, `make lint`, and `make typecheck` before committing. The fixture barcode is `5012345678900` (EAN-13), so local development requires no provider credentials.
 
+On first launch, create an account or sign in. User profiles, meals, scans, summaries, recommendations, exports, and deletion are bound to that authenticated account. Development may use the built-in signing secret; set a random `FOODTASTE_AUTH_SECRET` of at least 32 characters before any non-development run. Open Food Facts lookup is enabled by default with a bounded timeout and falls back safely when unavailable.
+
 ## Mobile development
 
 The mobile application uses Expo SDK 54, React 19.1, React Native 0.81, and the New Architecture. Node.js 20.19.4 or newer is required by Metro.
 
-Set `EXPO_PUBLIC_API_URL` to an API address reachable from the phone. For devices on the same network, use the development machine's LAN address rather than `localhost`. Then start Expo:
+Install the mobile dependencies once:
 
 ```bash
 cd apps/mobile
 npm install
-npx expo start
+cd ../..
 ```
 
-Open the QR code with the current Expo Go on iPhone. If LAN discovery is unavailable, use `npx expo start --tunnel`. Tunnel mode uses the locally declared `@expo/ngrok` package. Camera permission is requested by the `expo-camera` config plugin; the scanner supports EAN-13, EAN-8, UPC-A, UPC-E, QR, and Data Matrix identifiers.
+Run mobile commands from the repository root. For browser or simulator development, start Metro with:
 
-“Photograph food” is a separate Phase 4 workflow: capture or retake a photo, review recognition candidates and confidence, correct through canonical catalog search, enter consumed grams manually, preview server-calculated nutrition, and explicitly add the item to the meal. Local recognition is intentionally a deterministic Apple/Banana/Carrot fixture, not a trained model, and automatic portion estimation is not implemented.
+```bash
+make mobile
+```
 
-### Physical iPhone with WSL 2
+At the Expo prompt, press `w` for web, `a` for Android, or `i` for an iOS simulator. The equivalent direct commands are:
 
-Expo tunnel mode tunnels Metro only; it does not expose FastAPI. WSL 2 NAT also does not expose a Linux listener on the Windows Wi-Fi address by default. Once per WSL address change, run `infra/windows/Enable-FoodTasteDeviceApi.ps1` from an **Administrator PowerShell**. The script creates a reversible port proxy and a TCP 8002 firewall rule limited to the Windows Private profile and local subnet.
+```bash
+cd apps/mobile
+npm run web       # Expo Web
+npm run android   # Android emulator
+npm run ios       # iOS simulator; requires macOS and Xcode
+```
 
-Then run these in separate WSL terminals:
+The app defaults to `http://localhost:8000` in browser/simulator development. Start the local API in a separate terminal before exercising API-backed flows:
 
 ```bash
 docker compose up -d postgres
 make migrate
-make api-device
+make api
+```
+
+Validate the mobile project with:
+
+```bash
+cd apps/mobile
+npm test
+npm run typecheck
+npx expo-doctor
+```
+
+Physical-iPhone development must use the guarded workflow below so the bundle receives an API address reachable from the phone. Camera permission is requested by the `expo-camera` config plugin; the scanner supports EAN-13, EAN-8, UPC-A, UPC-E, QR, Data Matrix, and GS1 Digital Link identifiers.
+
+“Photograph food” is a separate workflow: capture or retake a photo, review recognition candidates and confidence, correct through canonical catalog search, enter consumed grams manually, preview server-calculated nutrition, and explicitly add the item to the meal. The canonical development catalog covers common fruits and vegetables. Recognition defaults to a deterministic fixture; to send actual image bytes to a hosted classifier, set `FOODTASTE_VISION_PROVIDER=huggingface` and `FOODTASTE_HUGGINGFACE_TOKEN`, then restart the API. The model is configurable with `FOODTASTE_HUGGINGFACE_VISION_MODEL`, but the default `google/vit-base-patch16-224` is a generic ImageNet-1k classifier: it only recognizes the produce classes ImageNet was trained on (banana, orange, lemon, fig, pineapple, pomegranate, jackfruit, strawberry, custard apple, apple, broccoli, cauliflower, zucchini, squash varieties, cucumber, artichoke, bell pepper, cardoon, mushroom). Any other fruit or vegetable (mango, kiwi, grape, tomato, carrot, potato, onion, etc.) has no matching ImageNet class and cannot be recognized by this model; it still works through manual catalog search. Candidate identity still requires confirmation, nutrients come from canonical food records, and automatic portion estimation is not implemented.
+
+### Physical iPhone with WSL 2
+
+Expo tunnel mode tunnels Metro only; it does not expose FastAPI. WSL2 NAT also does not expose a Linux listener on the Windows Wi-Fi address by default.
+
+1. Start PostgreSQL: `docker compose up -d postgres`.
+2. Run migrations: `make migrate`.
+3. Start FastAPI in WSL: `make api-mobile`.
+4. From **Administrator PowerShell**, run `infra/windows/Enable-FoodTasteDeviceApi.ps1`. Re-run it after the WSL address changes. It forwards Windows TCP 8002 to WSL and permits only the current Wi-Fi address/local subnet on Public or Private profiles.
+5. Read the exact Safari URL printed by the script.
+6. Open that `/health` URL in iPhone Safari and require `{"status":"ok"}` before continuing.
+7. Start Expo from a separate WSL terminal with `make mobile-device`. This discovers the current Windows Wi-Fi IPv4, rejects a stale firewall rule, verifies `/health` from Windows, injects `EXPO_PUBLIC_API_URL`, clears Metro's cache, and starts `--tunnel`.
+8. Open the new QR code in Expo Go. Do not reuse a bundle started before the environment change.
+9. In FoodTaste, verify Development connection shows the same API URL, `reachable`, and HTTP 200.
+10. Save and reload a profile, then complete the fixture barcode flow.
+
+Use three terminals for the normal WSL physical-device workflow. Run the Windows forwarding script between terminals 2 and 3 as described above:
+
+```bash
+# Terminal 1: database setup (migrations can exit when complete)
+docker compose up -d postgres
+make migrate
+
+# Terminal 2: keep the device-facing API running
+make api-mobile
+
+# Administrator PowerShell, after Terminal 2 is ready
+# .\infra\windows\Enable-FoodTasteDeviceApi.ps1
+
+# Terminal 3: keep Metro running and scan its new QR code
 make mobile-device
 ```
 
-`make mobile-device` discovers the current Windows Wi-Fi IPv4 address and injects it as `EXPO_PUBLIC_API_URL`; `.env.example` is documentation and is not loaded by Expo. Verify `http://<windows-wifi-ip>:8002/health` opens on the iPhone before scanning the Expo QR code. To remove Windows forwarding, run `infra/windows/Disable-FoodTasteDeviceApi.ps1` from Administrator PowerShell.
+Do not replace `make mobile-device` with `npx expo start --tunnel` for a physical iPhone. The direct Expo command does not discover the Windows Wi-Fi address, verify the API forwarding path, or inject `EXPO_PUBLIC_API_URL` into the bundle.
+
+After any Wi-Fi network/address change, re-run `Enable-FoodTasteDeviceApi.ps1` before `make mobile-device`. A Windows-local health request can succeed even when an old firewall `LocalAddress` still blocks the iPhone; the launcher now checks for this mismatch and exits with the repair command.
+
+The final mobile value always follows `EXPO_PUBLIC_API_URL=http://<current-windows-wifi-ip>:8002`; neither `localhost` nor the WSL `172.x` address is valid from the phone. `.env.example` is documentation and is not loaded by Expo from `apps/mobile`. To remove Windows forwarding, run `infra/windows/Disable-FoodTasteDeviceApi.ps1` from Administrator PowerShell. See `docs/MOBILE_NETWORK_DEBUG.md` for the measured test matrix and troubleshooting evidence.
 
 Run `npm run typecheck` for TypeScript validation and `npm run web` to start Expo Web. `npx expo-doctor` should report all checks passing after dependency changes.

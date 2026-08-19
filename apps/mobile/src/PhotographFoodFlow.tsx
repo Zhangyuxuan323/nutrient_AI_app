@@ -142,6 +142,9 @@ export function PhotographFoodFlow({ date, onCancel, onAdded }: Props) {
         {state.phase === "candidates" && state.scan ? <>
           <Text style={styles.title}>Choose the correct food</Text>
           <Text style={styles.mutedLeft}>These are development suggestions. Select another food if needed.</Text>
+          {state.scan.food_candidates.length === 0 ? (
+            <Text style={styles.warning}>{state.scan.warnings[0] ?? "No matching food was recognized. Search below instead."}</Text>
+          ) : null}
           {state.scan.food_candidates.map((candidate) => (
             <Pressable key={candidate.label} style={styles.candidate} disabled={!candidate.food_id} onPress={() => candidate.food_id && choose(candidate.food_id)}>
               <View><Text style={styles.candidateName}>{candidate.label}</Text><Text style={styles.confidence}>{Math.round(Number(candidate.confidence) * 100)}% match</Text></View>

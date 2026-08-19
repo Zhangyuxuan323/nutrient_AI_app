@@ -4,6 +4,18 @@ from decimal import Decimal
 from pydantic import BaseModel, Field, field_validator
 
 
+class AuthCredentials(BaseModel):
+    email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=320)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user_id: str
+    expires_in_seconds: int
+
+
 class IdentifierInput(BaseModel):
     scheme: str = Field(pattern="^(ean_13|ean_8|upc_a|upc_e|qr|data_matrix|gs1)$")
     value: str = Field(min_length=1, max_length=160)
@@ -22,6 +34,9 @@ class FoodResponse(BaseModel):
     name: str
     brand: str | None
     allergens: list[str]
+    diet_tags: list[str]
+    taste_attributes: list[str]
+    texture_attributes: list[str]
     source: str
     source_version: str
     source_record_id: str
@@ -44,6 +59,15 @@ class MealItemResponse(BaseModel):
     calculation_version: str
 
 
+class MealItemDetail(MealItemResponse):
+    food_name: str
+    consumed_on: date
+
+
+class MealItemUpdate(BaseModel):
+    consumed_mass_g: Decimal = Field(gt=0, le=10000)
+
+
 class NutritionTotal(BaseModel):
     code: str
     amount: Decimal | None
@@ -53,6 +77,19 @@ class NutritionTotal(BaseModel):
 class DailySummary(BaseModel):
     user_id: str
     consumed_on: date
+    totals: list[NutritionTotal]
+    calculation_version: str
+
+
+class WeeklyDaySummary(BaseModel):
+    consumed_on: date
+    totals: list[NutritionTotal]
+
+
+class WeeklySummary(BaseModel):
+    user_id: str
+    week_start: date
+    days: list[WeeklyDaySummary]
     totals: list[NutritionTotal]
     calculation_version: str
 
@@ -77,7 +114,11 @@ class ProfileInput(BaseModel):
     @field_validator("allergies", "dietary_restrictions", "taste_preferences", "goals")
     @classmethod
     def normalize_terms(cls, values: list[str]) -> list[str]:
-        normalized = {value.strip().lower() for value in values if value.strip()}
+        normalized = {
+            value.strip().lower().replace("-", "_").replace(" ", "_")
+            for value in values
+            if value.strip()
+        }
         return sorted(normalized)
 
 
@@ -180,3 +221,47 @@ class ScanConfirmationResponse(BaseModel):
     food: FoodResponse
     meal_item: MealItemResponse
     identity_corrected: bool
+
+
+class PortionBenchmarkInput(BaseModel):
+    food_id: str
+    actual_mass_g: Decimal = Field(gt=0, le=10000)
+    estimated_mass_g: Decimal = Field(gt=0, le=10000)
+    estimation_method: str = Field(
+        pattern="^(depth|guided_multi_view|reference_object|serving_fallback)$"
+    )
+    confidence: Decimal = Field(ge=0, le=1)
+    frame_count: int = Field(ge=1, le=100)
+    has_reference_object: bool = False
+    serving_label: str | None = Field(default=None, min_length=1, max_length=80)
+
+
+class PortionBenchmarkResponse(PortionBenchmarkInput):
+    id: str
+    scan_job_id: str
+    absolute_error_g: Decimal
+    absolute_percent_error: Decimal
+    research_only: bool = True
+
+
+class PortionBenchmarkReport(BaseModel):
+    sample_count: int
+    mean_absolute_error_g: Decimal | None
+    mean_absolute_percent_error: Decimal | None
+    estimation_method: str | None
+    research_only: bool = True
+
+
+class TraceEventResponse(BaseModel):
+    event_type: str
+    event_time: datetime
+    location: str | None
+    source: str
+
+
+class ProductBatchTraceResponse(BaseModel):
+    batch_id: str
+    lot_code: str
+    best_before: date | None
+    source: str
+    events: list[TraceEventResponse]

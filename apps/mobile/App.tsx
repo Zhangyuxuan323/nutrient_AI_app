@@ -4,8 +4,10 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   SafeAreaView,
+  Share,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,41 +18,78 @@ import {
 import {
   ApiError,
   API_URL,
+  AuthSession,
   checkApiHealth,
+  configureAuth,
+  deleteAccount,
+  deleteMealItem,
+  exportAccountData,
   confirmMealItem,
   DailySummary,
   fetchDailySummary,
+  fetchFoodTrace,
+  fetchMealItems,
+  fetchNutritionState,
+  fetchWeeklySummary,
   fetchRecommendations,
   fetchProfile,
   Food,
+  MealItemDetail,
+  NutritionState,
+  ProductBatchTrace,
   Recommendation,
   resolveFood,
   saveProfile,
+  sendRecommendationFeedback,
+  updateMealItem,
+  WeeklySummary,
 } from "./src/api";
+import { AuthenticationScreen } from "./src/AuthenticationScreen";
+import { clearAuthSession, loadAuthSession, saveAuthSession } from "./src/authSession";
+import { MealItemEditor } from "./src/MealItemEditor";
+import { NutritionStateView } from "./src/NutritionStateView";
 import { normalizeScan, supportedBarcodeTypes } from "./src/scanner";
 import { PhotographFoodFlow } from "./src/PhotographFoodFlow";
+import { WeeklyNutritionView } from "./src/WeeklyNutritionView";
 
 const today = new Date().toISOString().slice(0, 10);
 
 export default function App() {
+  const [session, setSession] = useState<AuthSession | null | undefined>(undefined);
   const [permission, requestPermission] = useCameraPermissions();
   const [mode, setMode] = useState<"dashboard" | "scanner" | "confirm" | "profile" | "photo">("dashboard");
   const [food, setFood] = useState<Food | null>(null);
+  const [foodTrace, setFoodTrace] = useState<ProductBatchTrace[]>([]);
   const [mass, setMass] = useState("100");
   const [summary, setSummary] = useState<DailySummary | null>(null);
+  const [mealItems, setMealItems] = useState<MealItemDetail[]>([]);
+  const [nutritionState, setNutritionState] = useState<NutritionState | null>(null);
+  const [feedbackByFood, setFeedbackByFood] = useState<Record<string, "liked" | "disliked">>({});
+  const [weeklySummary, setWeeklySummary] = useState<WeeklySummary | null>(null);
+  const [dashboardView, setDashboardView] = useState<"daily" | "weekly">("daily");
+  const [weekOf, setWeekOf] = useState(today);
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
   const [allergies, setAllergies] = useState("");
+  const [dietaryRestrictions, setDietaryRestrictions] = useState("");
+  const [tastePreferences, setTastePreferences] = useState("");
   const [consented, setConsented] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "reachable" | "unreachable">("checking");
   const [apiCategory, setApiCategory] = useState<string | null>(null);
+  const [apiHttpStatus, setApiHttpStatus] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function refreshSummary() {
     try {
-      setSummary(await fetchDailySummary(today));
+      const [dailySummary, items] = await Promise.all([
+        fetchDailySummary(today),
+        fetchMealItems(today),
+      ]);
+      setSummary(dailySummary);
+      setMealItems(items);
     } catch {
       setSummary(null);
+      setMealItems([]);
     }
   }
 
@@ -62,15 +101,42 @@ export default function App() {
     }
   }
 
+  async function refreshNutritionState() {
+    try {
+      setNutritionState(await fetchNutritionState(today));
+    } catch {
+      setNutritionState(null);
+    }
+  }
+
+  async function refreshWeekly(requestedWeek = weekOf) {
+    try {
+      const result = await fetchWeeklySummary(requestedWeek);
+      setWeeklySummary(result);
+      setWeekOf(result.week_start);
+    } catch {
+      setWeeklySummary(null);
+    }
+  }
+
+  function moveWeek(days: number) {
+    const next = new Date(`${weekOf}T12:00:00`);
+    next.setDate(next.getDate() + days);
+    void refreshWeekly(next.toISOString().slice(0, 10));
+  }
+
   async function refreshApiStatus() {
     setApiStatus("checking");
+    setApiHttpStatus(null);
     try {
-      await checkApiHealth();
+      const health = await checkApiHealth();
       setApiStatus("reachable");
       setApiCategory(null);
+      setApiHttpStatus(health.status);
     } catch (caught) {
       setApiStatus("unreachable");
       setApiCategory(caught instanceof ApiError ? caught.category : "unknown");
+      setApiHttpStatus(caught instanceof ApiError ? (caught.status ?? null) : null);
     }
   }
 
@@ -79,6 +145,8 @@ export default function App() {
     try {
       const profile = await fetchProfile();
       setAllergies(profile.allergies.join(", "));
+      setDietaryRestrictions(profile.dietary_restrictions.join(", "));
+      setTastePreferences(profile.taste_preferences.join(", "));
       setConsented(true);
     } catch (caught) {
       if (!(caught instanceof ApiError && caught.status === 404)) {
@@ -89,10 +157,65 @@ export default function App() {
   }
 
   useEffect(() => {
-    void refreshSummary();
-    void refreshRecommendations();
-    void refreshApiStatus();
+    void loadAuthSession().then((stored) => {
+      configureAuth(stored);
+      setSession(stored);
+    });
   }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    configureAuth(session);
+    void refreshSummary();
+    void refreshWeekly();
+    void refreshRecommendations();
+    void refreshNutritionState();
+    void refreshApiStatus();
+  }, [session]);
+
+  async function authenticated(authSession: AuthSession) {
+    configureAuth(authSession);
+    await saveAuthSession(authSession);
+    setSession(authSession);
+  }
+
+  async function signOut() {
+    await clearAuthSession();
+    configureAuth(null);
+    setSession(null);
+    setMode("dashboard");
+    setSummary(null);
+    setRecommendation(null);
+  }
+
+  async function shareAccountExport() {
+    setError(null);
+    try {
+      const data = await exportAccountData();
+      await Share.share({ message: JSON.stringify(data, null, 2), title: "FoodTaste account data" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Account data could not be exported");
+    }
+  }
+
+  function confirmAccountDeletion() {
+    Alert.alert(
+      "Delete FoodTaste account?",
+      "This permanently removes your profile, meals, scans, images, and recommendations.",
+      [
+        { text: "Keep account", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: () => {
+            void deleteAccount().then(signOut).catch((caught: unknown) => {
+              setError(caught instanceof Error ? caught.message : "Account could not be deleted");
+            });
+          },
+        },
+      ],
+    );
+  }
 
   async function handleScan(result: BarcodeScanningResult) {
     if (busy) return;
@@ -101,7 +224,9 @@ export default function App() {
     try {
       const resolved = await resolveFood(normalizeScan(result.type, result.data));
       setFood(resolved);
+      setFoodTrace([]);
       setMode("confirm");
+      fetchFoodTrace(resolved.id).then(setFoodTrace).catch(() => setFoodTrace([]));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Product could not be resolved");
     } finally {
@@ -120,7 +245,9 @@ export default function App() {
     try {
       await confirmMealItem(food.id, parsedMass, today);
       await refreshSummary();
+      await refreshWeekly();
       await refreshRecommendations();
+      await refreshNutritionState();
       setMode("dashboard");
       setFood(null);
     } catch (caught) {
@@ -138,10 +265,19 @@ export default function App() {
     setBusy(true);
     setError(null);
     try {
-      const normalized = allergies.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
-      await saveProfile(normalized);
+      const normalizeTerms = (value: string) => value
+        .split(",")
+        .map((term) => term.trim().toLowerCase().replaceAll(/[-\s]+/g, "_"))
+        .filter(Boolean);
+      await saveProfile(
+        normalizeTerms(allergies),
+        normalizeTerms(dietaryRestrictions),
+        normalizeTerms(tastePreferences),
+      );
       const persisted = await fetchProfile();
       setAllergies(persisted.allergies.join(", "));
+      setDietaryRestrictions(persisted.dietary_restrictions.join(", "));
+      setTastePreferences(persisted.taste_preferences.join(", "));
       await refreshRecommendations();
       setMode("dashboard");
     } catch (caught) {
@@ -153,8 +289,44 @@ export default function App() {
 
   async function photoAdded() {
     await refreshSummary();
+    await refreshWeekly();
     await refreshRecommendations();
+    await refreshNutritionState();
     setMode("dashboard");
+  }
+
+  async function correctMealItem(id: string, massG: number) {
+    await updateMealItem(id, massG);
+    await Promise.all([
+      refreshSummary(),
+      refreshWeekly(),
+      refreshRecommendations(),
+      refreshNutritionState(),
+    ]);
+  }
+
+  async function removeMealItem(id: string) {
+    await deleteMealItem(id);
+    await Promise.all([
+      refreshSummary(),
+      refreshWeekly(),
+      refreshRecommendations(),
+      refreshNutritionState(),
+    ]);
+  }
+
+  async function submitRecommendationFeedback(foodId: string, eventType: "liked" | "disliked") {
+    if (!recommendation) return;
+    await sendRecommendationFeedback(recommendation.id, foodId, eventType);
+    setFeedbackByFood((current) => ({ ...current, [foodId]: eventType }));
+  }
+
+  if (session === undefined) {
+    return <SafeAreaView style={styles.screen}><ActivityIndicator /></SafeAreaView>;
+  }
+
+  if (session === null) {
+    return <AuthenticationScreen onAuthenticated={authenticated} />;
   }
 
   if (mode === "photo") {
@@ -208,6 +380,27 @@ export default function App() {
           <Text style={styles.eyebrow}>{food.brand ?? "Unbranded"}</Text>
           <Text style={styles.foodName}>{food.name}</Text>
           <Text style={styles.source}>Source: {food.source} · {food.source_version}</Text>
+          {foodTrace.length ? (
+            <View style={styles.traceSection}>
+              <Text style={styles.sectionTitle}>Product journey</Text>
+              {foodTrace.map((batch) => (
+                <View key={batch.batch_id} style={styles.traceBatch}>
+                  <Text style={styles.traceLot}>Lot {batch.lot_code}</Text>
+                  <Text style={styles.mutedLeft}>Source: {batch.source}</Text>
+                  {batch.best_before ? <Text style={styles.mutedLeft}>Best before: {batch.best_before}</Text> : null}
+                  {batch.events.map((event) => (
+                    <View key={`${event.event_time}-${event.event_type}`} style={styles.traceEvent}>
+                      <MaterialCommunityIcons name="map-marker-path" size={19} color="#176b55" />
+                      <View style={styles.traceCopy}>
+                        <Text style={styles.traceEventName}>{event.event_type.replaceAll("_", " ")}</Text>
+                        <Text style={styles.mutedLeft}>{event.location ?? "Location unavailable"} · {new Date(event.event_time).toLocaleString()}</Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          ) : null}
           {food.allergens.length ? (
             <View style={styles.warning}>
               <MaterialCommunityIcons name="alert-circle-outline" size={22} color="#8a391f" />
@@ -234,8 +427,10 @@ export default function App() {
                   <MaterialCommunityIcons name="refresh" size={21} color="#176b55" />
                 </Pressable>
               </View>
-              <Text style={styles.diagnosticText}>API: {API_URL}</Text>
-              <Text style={styles.diagnosticText}>Status: {apiStatus}{apiCategory ? ` (${apiCategory})` : ""}</Text>
+              <Text style={styles.diagnosticText}>API base URL: {API_URL || "not configured"}</Text>
+              <Text style={styles.diagnosticText}>Health: {apiStatus}</Text>
+              <Text style={styles.diagnosticText}>HTTP status: {apiHttpStatus ?? "not available"}</Text>
+              <Text style={styles.diagnosticText}>Failure category: {apiCategory ?? "none"}</Text>
             </View>
           ) : null}
           <Pressable style={styles.primaryButton} onPress={confirm} disabled={busy}>
@@ -260,6 +455,20 @@ export default function App() {
           <Text style={styles.foodName}>Foods that must be excluded</Text>
           <Text style={styles.inputLabel}>Allergies, separated by commas</Text>
           <TextInput style={styles.input} value={allergies} onChangeText={setAllergies} placeholder="gluten, peanut" />
+          <Text style={styles.inputLabel}>Dietary requirements</Text>
+          <TextInput
+            style={styles.input}
+            value={dietaryRestrictions}
+            onChangeText={setDietaryRestrictions}
+            placeholder="vegan, gluten_free"
+          />
+          <Text style={styles.inputLabel}>Taste and texture preferences</Text>
+          <TextInput
+            style={styles.input}
+            value={tastePreferences}
+            onChangeText={setTastePreferences}
+            placeholder="sweet, savory, crisp"
+          />
           <Pressable style={styles.consentRow} onPress={() => setConsented((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: consented }}>
             <MaterialCommunityIcons name={consented ? "checkbox-marked" : "checkbox-blank-outline"} size={26} color="#176b55" />
             <Text style={styles.consentText}>Store this information to personalize nutrition results.</Text>
@@ -267,6 +476,18 @@ export default function App() {
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           <Pressable style={styles.primaryButton} onPress={submitProfile} disabled={busy}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Save profile</Text>}
+          </Pressable>
+          <Pressable style={styles.signOutButton} onPress={signOut}>
+            <MaterialCommunityIcons name="logout" size={20} color="#8a391f" />
+            <Text style={styles.signOutText}>Sign out</Text>
+          </Pressable>
+          <Pressable style={styles.accountAction} onPress={shareAccountExport}>
+            <MaterialCommunityIcons name="export-variant" size={20} color="#176b55" />
+            <Text style={styles.accountActionText}>Export account data</Text>
+          </Pressable>
+          <Pressable style={styles.accountAction} onPress={confirmAccountDeletion}>
+            <MaterialCommunityIcons name="delete-outline" size={20} color="#8a391f" />
+            <Text style={styles.deleteAccountText}>Delete account</Text>
           </Pressable>
         </ScrollView>
       </SafeAreaView>
@@ -286,7 +507,22 @@ export default function App() {
             <MaterialCommunityIcons name="account-outline" size={24} color="#18302a" />
           </Pressable>
         </View>
-        <View style={styles.summaryBand}>
+        <View style={styles.dashboardTabs}>
+          <Pressable
+            style={[styles.dashboardTab, dashboardView === "daily" && styles.activeDashboardTab]}
+            onPress={() => setDashboardView("daily")}
+          >
+            <Text style={[styles.dashboardTabText, dashboardView === "daily" && styles.activeDashboardTabText]}>Today</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.dashboardTab, dashboardView === "weekly" && styles.activeDashboardTab]}
+            onPress={() => setDashboardView("weekly")}
+          >
+            <Text style={[styles.dashboardTabText, dashboardView === "weekly" && styles.activeDashboardTabText]}>Week</Text>
+          </Pressable>
+        </View>
+        {dashboardView === "daily" ? <>
+          <View style={styles.summaryBand}>
           <Text style={styles.summaryLabel}>Recorded nutrients</Text>
           <Text style={styles.summaryNumber}>{summary?.totals.length ?? 0}</Text>
           <Text style={styles.muted}>Calculated by {summary?.calculation_version ?? "nutrition-v1"}</Text>
@@ -300,6 +536,10 @@ export default function App() {
             </View>
           )) : <Text style={styles.empty}>No confirmed foods yet today.</Text>}
         </View>
+        <Text style={styles.sectionTitle}>Recorded foods</Text>
+        <MealItemEditor items={mealItems} onUpdate={correctMealItem} onDelete={removeMealItem} />
+        <Text style={styles.sectionTitle}>Target status</Text>
+        <NutritionStateView state={nutritionState} />
         <Text style={styles.sectionTitle}>Suggested next foods</Text>
         <View style={styles.recommendations}>
           {recommendation?.items.length ? recommendation.items.slice(0, 3).map((item) => (
@@ -309,14 +549,36 @@ export default function App() {
                 <Text style={styles.recommendationName}>{item.name}</Text>
                 <Text style={styles.mutedLeft}>{item.reasons[0]?.message}</Text>
               </View>
+              <View style={styles.feedbackActions}>
+                <Pressable onPress={() => submitRecommendationFeedback(item.food_id, "liked")} accessibilityLabel={`Like ${item.name}`}>
+                  <MaterialCommunityIcons
+                    name={feedbackByFood[item.food_id] === "liked" ? "thumb-up" : "thumb-up-outline"}
+                    size={20}
+                    color="#176b55"
+                  />
+                </Pressable>
+                <Pressable onPress={() => submitRecommendationFeedback(item.food_id, "disliked")} accessibilityLabel={`Dislike ${item.name}`}>
+                  <MaterialCommunityIcons
+                    name={feedbackByFood[item.food_id] === "disliked" ? "thumb-down" : "thumb-down-outline"}
+                    size={20}
+                    color="#8a391f"
+                  />
+                </Pressable>
+              </View>
             </View>
-          )) : (
+          )) : !consented ? (
             <Pressable style={styles.profilePrompt} onPress={() => setMode("profile")}>
               <Text style={styles.profilePromptText}>Set up profile for safety-filtered suggestions</Text>
               <MaterialCommunityIcons name="arrow-right" size={20} color="#176b55" />
             </Pressable>
+          ) : (
+            <Pressable style={styles.profilePrompt} onPress={() => void refreshRecommendations()}>
+              <Text style={styles.profilePromptText}>No eligible foods found. Review profile or retry.</Text>
+              <MaterialCommunityIcons name="refresh" size={20} color="#176b55" />
+            </Pressable>
           )}
         </View>
+        </> : <WeeklyNutritionView summary={weeklySummary} onMoveWeek={moveWeek} />}
       </ScrollView>
       <View style={styles.actionBar}>
         <Pressable style={styles.actionButton} onPress={() => { setError(null); setMode("scanner"); }}>
@@ -369,6 +631,12 @@ const styles = StyleSheet.create({
   cameraError: { color: "#fff", backgroundColor: "#8a391f", padding: 10 },
   foodName: { fontFamily: "serif", color: "#18302a", fontSize: 32, lineHeight: 38, fontWeight: "700" },
   source: { color: "#61716c", marginTop: 8 },
+  traceSection: { marginTop: 22, borderTopWidth: 1, borderTopColor: "#c9cec7" },
+  traceBatch: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#daddd7" },
+  traceLot: { color: "#18302a", fontWeight: "800", marginBottom: 4 },
+  traceEvent: { flexDirection: "row", gap: 10, alignItems: "flex-start", paddingTop: 12 },
+  traceCopy: { flex: 1 },
+  traceEventName: { color: "#18302a", fontWeight: "700", textTransform: "capitalize" },
   warning: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#f4dfd4", borderLeftWidth: 4, borderLeftColor: "#b44d2d", padding: 14, marginTop: 22 },
   warningText: { color: "#6f301d", fontWeight: "700", flex: 1 },
   inputLabel: { color: "#38544c", fontWeight: "700", marginTop: 26, marginBottom: 8 },
@@ -380,6 +648,7 @@ const styles = StyleSheet.create({
   recommendationRow: { flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#daddd7" },
   recommendationCopy: { flex: 1 },
   recommendationName: { color: "#18302a", fontWeight: "800", marginBottom: 4 },
+  feedbackActions: { flexDirection: "row", gap: 14, paddingTop: 2 },
   mutedLeft: { color: "#61716c", lineHeight: 19 },
   profilePrompt: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#daddd7" },
   profilePromptText: { color: "#176b55", fontWeight: "700", flex: 1 },
@@ -387,4 +656,14 @@ const styles = StyleSheet.create({
   diagnosticHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
   diagnosticTitle: { color: "#18302a", fontWeight: "800" },
   diagnosticText: { color: "#52635d", fontSize: 12, lineHeight: 18 },
+  dashboardTabs: { flexDirection: "row", borderWidth: 1, borderColor: "#9ea9a3", marginBottom: 22 },
+  dashboardTab: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  activeDashboardTab: { backgroundColor: "#18302a" },
+  dashboardTabText: { color: "#38544c", fontWeight: "700" },
+  activeDashboardTabText: { color: "#fff" },
+  signOutButton: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 18 },
+  signOutText: { color: "#8a391f", fontWeight: "800" },
+  accountAction: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  accountActionText: { color: "#176b55", fontWeight: "800" },
+  deleteAccountText: { color: "#8a391f", fontWeight: "800" },
 });

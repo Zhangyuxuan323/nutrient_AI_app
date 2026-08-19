@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -11,6 +13,29 @@ from foodtaste_api.models import Guideline, GuidelineValue, Profile
 from foodtaste_api.nutrition.calculations import NutrientGap, NutrientState
 
 FIXTURE_PATH = Path(__file__).parents[4] / "data" / "fixtures" / "guidelines.development.json"
+
+
+class GuidelineValueImport(BaseModel):
+    nutrient_code: str = Field(min_length=1, max_length=60)
+    amount: Decimal = Field(gt=0)
+    unit: str = Field(min_length=1, max_length=12)
+    target_type: Literal["minimum", "maximum"]
+    age_min: int | None = Field(default=None, ge=0, le=130)
+    age_max: int | None = Field(default=None, ge=0, le=130)
+    sex: str | None = Field(default=None, max_length=30)
+    life_stage: str | None = Field(default=None, max_length=40)
+
+
+class GuidelineImport(BaseModel):
+    code: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=200)
+    jurisdiction: str = Field(min_length=2, max_length=20)
+    source: str = Field(min_length=1, max_length=200)
+    version: str = Field(min_length=1, max_length=80)
+    effective_from: date
+    effective_to: date | None = None
+    development_fixture: bool = False
+    values: list[GuidelineValueImport] = Field(min_length=1)
 
 
 @dataclass(frozen=True)
@@ -25,36 +50,53 @@ class NutritionTarget:
 
 
 def ensure_development_guideline(session: Session) -> None:
-    payload = json.loads(FIXTURE_PATH.read_text())
+    payload = GuidelineImport.model_validate(json.loads(FIXTURE_PATH.read_text()))
+    import_guideline(session, payload, development_fixture=True)
+
+
+def import_guideline(
+    session: Session,
+    payload: GuidelineImport,
+    *,
+    development_fixture: bool | None = None,
+) -> Guideline:
     existing = session.scalar(
         select(Guideline).where(
-            Guideline.code == payload["code"], Guideline.version == payload["version"]
+            Guideline.code == payload.code, Guideline.version == payload.version
         )
     )
     if existing:
-        return
+        return existing
     guideline = Guideline(
-        code=payload["code"],
-        name=payload["name"],
-        jurisdiction=payload["jurisdiction"],
-        source=payload["source"],
-        version=payload["version"],
-        effective_from=date.fromisoformat(payload["effective_from"]),
-        development_fixture=True,
+        code=payload.code,
+        name=payload.name,
+        jurisdiction=payload.jurisdiction,
+        source=payload.source,
+        version=payload.version,
+        effective_from=payload.effective_from,
+        effective_to=payload.effective_to,
+        development_fixture=(
+            payload.development_fixture
+            if development_fixture is None
+            else development_fixture
+        ),
     )
     guideline.values.extend(
         GuidelineValue(
-            nutrient_code=value["nutrient_code"],
-            amount=Decimal(value["amount"]),
-            unit=value["unit"],
-            target_type=value["target_type"],
-            age_min=value.get("age_min"),
-            age_max=value.get("age_max"),
+            nutrient_code=value.nutrient_code,
+            amount=value.amount,
+            unit=value.unit,
+            target_type=value.target_type,
+            age_min=value.age_min,
+            age_max=value.age_max,
+            sex=value.sex,
+            life_stage=value.life_stage,
         )
-        for value in payload["values"]
+        for value in payload.values
     )
     session.add(guideline)
     session.commit()
+    return guideline
 
 
 def targets_for_profile(session: Session, profile: Profile, on_date: date) -> list[NutritionTarget]:

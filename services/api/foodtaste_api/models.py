@@ -33,6 +33,9 @@ class Food(Base):
     brand: Mapped[str | None] = mapped_column(String(160))
     food_type: Mapped[str] = mapped_column(String(40), default="packaged")
     allergens: Mapped[list[str]] = mapped_column(JSON, default=list)
+    diet_tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    taste_attributes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    texture_attributes: Mapped[list[str]] = mapped_column(JSON, default=list)
     source_id: Mapped[str] = mapped_column(ForeignKey("data_sources.id"))
     source_record_id: Mapped[str] = mapped_column(String(160))
     raw_payload: Mapped[dict[str, object] | None] = mapped_column(JSON)
@@ -95,9 +98,31 @@ class MealItem(Base):
     consumed_mass_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     idempotency_key: Mapped[str] = mapped_column(String(100), unique=True)
     calculation_version: Mapped[str] = mapped_column(String(30))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     meal: Mapped[Meal] = relationship(back_populates="items")
     food: Mapped[Food] = relationship()
+
+
+class MealItemRevision(Base):
+    __tablename__ = "meal_item_revisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    meal_item_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    action: Mapped[str] = mapped_column(String(20))
+    previous_mass_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    new_mass_g: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class Profile(Base):
@@ -200,4 +225,46 @@ class ScanConfirmation(Base):
     meal_item_id: Mapped[str] = mapped_column(ForeignKey("meal_items.id"), unique=True)
     portion_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     identity_corrected: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class PortionBenchmark(Base):
+    __tablename__ = "portion_benchmarks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    scan_job_id: Mapped[str] = mapped_column(ForeignKey("scan_jobs.id"), index=True)
+    food_id: Mapped[str] = mapped_column(ForeignKey("foods.id"), index=True)
+    actual_mass_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    estimated_mass_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    estimation_method: Mapped[str] = mapped_column(String(40), index=True)
+    confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4))
+    frame_count: Mapped[int]
+    has_reference_object: Mapped[bool] = mapped_column(default=False)
+    serving_label: Mapped[str | None] = mapped_column(String(80))
+    absolute_error_g: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    absolute_percent_error: Mapped[Decimal] = mapped_column(Numeric(12, 6))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ProductBatch(Base):
+    __tablename__ = "product_batches"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    food_id: Mapped[str] = mapped_column(ForeignKey("foods.id"), index=True)
+    lot_code: Mapped[str] = mapped_column(String(120), index=True)
+    best_before: Mapped[date | None] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class TraceEvent(Base):
+    __tablename__ = "trace_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("product_batches.id"), index=True)
+    event_type: Mapped[str] = mapped_column(String(60), index=True)
+    event_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    location: Mapped[str | None] = mapped_column(String(200))
+    source: Mapped[str] = mapped_column(String(120))
+    payload: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

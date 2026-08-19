@@ -8,6 +8,8 @@ from foodtaste_api.scanning.storage import LocalObjectStorage
 from foodtaste_api.scanning.vision import FoodRecognitionProvider, VisionFoodResult
 from sqlalchemy import select
 
+from tests.helpers import authenticated_account
+
 
 def create_test_client(tmp_path: Path):  # type: ignore[no-untyped-def]
     session_factory = build_session_factory(f"sqlite:///{tmp_path / 'test.db'}")
@@ -18,8 +20,10 @@ def create_test_client(tmp_path: Path):  # type: ignore[no-untyped-def]
 def test_photo_apple_confirmation_creates_meal_and_summary(tmp_path: Path) -> None:
     client, session_factory = create_test_client(tmp_path)
     with client:
+        user_id, headers = authenticated_account(client, "photo-apple@example.com")
         response = client.post(
-            "/api/v1/scans/images?user_id=local-demo-user",
+            f"/api/v1/scans/images?user_id={user_id}",
+            headers=headers,
             files={"image": ("meal.jpg", b"fixture-image", "image/jpeg")},
         )
         assert response.status_code == 201
@@ -34,6 +38,7 @@ def test_photo_apple_confirmation_creates_meal_and_summary(tmp_path: Path) -> No
 
         confirmed = client.post(
             f"/api/v1/scans/{job['id']}/confirm",
+            headers=headers,
             json={
                 "food_id": job["food_candidates"][0]["food_id"],
                 "consumed_mass_g": "170",
@@ -47,7 +52,8 @@ def test_photo_apple_confirmation_creates_meal_and_summary(tmp_path: Path) -> No
 
         summary = client.get(
             "/api/v1/nutrition/summary",
-            params={"user_id": "local-demo-user", "date": "2026-08-12"},
+            params={"user_id": user_id, "date": "2026-08-12"},
+            headers=headers,
         )
         totals = {item["code"]: item["amount"] for item in summary.json()["totals"]}
         assert totals["energy_kcal"] == "88.400"
@@ -65,8 +71,10 @@ def test_photo_apple_confirmation_creates_meal_and_summary(tmp_path: Path) -> No
 def test_scan_cannot_be_confirmed_twice(tmp_path: Path) -> None:
     client, _ = create_test_client(tmp_path)
     with client:
+        user_id, headers = authenticated_account(client, "twice@example.com")
         job = client.post(
-            "/api/v1/scans/images?user_id=user",
+            f"/api/v1/scans/images?user_id={user_id}",
+            headers=headers,
             files={"image": ("meal.jpg", b"image", "image/jpeg")},
         ).json()
         payload = {
@@ -75,21 +83,30 @@ def test_scan_cannot_be_confirmed_twice(tmp_path: Path) -> None:
             "consumed_on": "2026-08-12",
             "idempotency_key": "photo-state-001",
         }
-        assert client.post(f"/api/v1/scans/{job['id']}/confirm", json=payload).status_code == 201
-        assert client.post(f"/api/v1/scans/{job['id']}/confirm", json=payload).status_code == 409
+        first = client.post(
+            f"/api/v1/scans/{job['id']}/confirm", json=payload, headers=headers
+        )
+        duplicate = client.post(
+            f"/api/v1/scans/{job['id']}/confirm", json=payload, headers=headers
+        )
+        assert first.status_code == 201
+        assert duplicate.status_code == 409
 
 
 def test_cancelled_scan_cannot_be_confirmed_and_image_can_be_deleted(tmp_path: Path) -> None:
     client, _ = create_test_client(tmp_path)
     with client:
+        user_id, headers = authenticated_account(client, "cancel@example.com")
         job = client.post(
-            "/api/v1/scans/images?user_id=user",
+            f"/api/v1/scans/images?user_id={user_id}",
+            headers=headers,
             files={"image": ("meal.jpg", b"image", "image/jpeg")},
         ).json()
-        assert client.post(f"/api/v1/scans/{job['id']}/cancel").status_code == 204
+        assert client.post(f"/api/v1/scans/{job['id']}/cancel", headers=headers).status_code == 204
         assert (
             client.post(
                 f"/api/v1/scans/{job['id']}/confirm",
+                headers=headers,
                 json={
                     "food_id": job["food_candidates"][0]["food_id"],
                     "consumed_mass_g": "100",
@@ -99,24 +116,28 @@ def test_cancelled_scan_cannot_be_confirmed_and_image_can_be_deleted(tmp_path: P
             ).status_code
             == 409
         )
-        assert client.delete(f"/api/v1/scans/{job['id']}/image").status_code == 204
+        assert client.delete(f"/api/v1/scans/{job['id']}/image", headers=headers).status_code == 204
         assert not list((tmp_path / "objects" / "images").iterdir())
 
 
 def test_saved_allergy_blocks_photo_confirmation(tmp_path: Path) -> None:
     client, _ = create_test_client(tmp_path)
     with client:
+        user_id, headers = authenticated_account(client, "allergy@example.com")
         client.put(
-            "/api/v1/profiles/user",
+            f"/api/v1/profiles/{user_id}",
+            headers=headers,
             json={"allergies": ["peanut"], "consent_version": "dev-1"},
         )
         job = client.post(
-            "/api/v1/scans/images?user_id=user",
+            f"/api/v1/scans/images?user_id={user_id}",
+            headers=headers,
             files={"image": ("meal.jpg", b"image", "image/jpeg")},
         ).json()
         peanut = client.get("/api/v1/foods/search", params={"query": "peanut"}).json()[0]
         blocked = client.post(
             f"/api/v1/scans/{job['id']}/confirm",
+            headers=headers,
             json={
                 "food_id": peanut["id"],
                 "consumed_mass_g": "30",
@@ -131,7 +152,7 @@ def test_saved_allergy_blocks_photo_confirmation(tmp_path: Path) -> None:
 class FailingRecognitionProvider(FoodRecognitionProvider):
     name = "failing_test_provider"
 
-    def recognize(self, object_key: str) -> VisionFoodResult:
+    def recognize(self, image_content: bytes) -> VisionFoodResult:
         raise RuntimeError("provider unavailable")
 
 
@@ -143,12 +164,14 @@ def test_failed_recognition_is_persisted_without_provider_details(tmp_path: Path
         FailingRecognitionProvider(),
     )
     with TestClient(app) as client:
+        user_id, headers = authenticated_account(client, "failure@example.com")
         response = client.post(
-            "/api/v1/scans/images?user_id=user",
+            f"/api/v1/scans/images?user_id={user_id}",
+            headers=headers,
             files={"image": ("meal.jpg", b"image", "image/jpeg")},
         )
         assert response.status_code == 502
         scan_id = response.json()["detail"]["scan_job_id"]
-        stored = client.get(f"/api/v1/scans/{scan_id}")
+        stored = client.get(f"/api/v1/scans/{scan_id}", headers=headers)
         assert stored.json()["status"] == "failed"
         assert stored.json()["warnings"] == ["Food recognition could not be completed."]

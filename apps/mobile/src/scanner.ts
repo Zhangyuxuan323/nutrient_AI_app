@@ -22,7 +22,9 @@ const schemes: Record<string, IdentifierScheme> = {
 
 export function normalizeScan(type: string, data: string): ProductIdentifier {
   const value = data.trim();
-  const scheme = schemes[type];
+  const scheme = type === "qr" && /^https?:\/\/[^/]+\/(?:[^/]+\/)*01\/\d{8,14}(?:\/|$)/i.test(value)
+    ? "gs1"
+    : schemes[type];
   if (!scheme || !value) throw new Error("Unsupported or empty product identifier");
   return { scheme, value, raw_value: data };
 }

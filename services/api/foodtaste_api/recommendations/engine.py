@@ -8,7 +8,9 @@ class CandidateFood:
     name: str
     allergens: frozenset[str]
     nutrients_per_100g: dict[str, Decimal | None]
+    diet_tags: frozenset[str] = frozenset()
     taste_attributes: frozenset[str] = frozenset()
+    texture_attributes: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -37,13 +39,20 @@ def rank_candidates(
     candidates: list[CandidateFood],
     needs: list[NutrientNeed],
     excluded_allergens: frozenset[str],
+    required_diet_tags: frozenset[str] = frozenset(),
     preferred_tastes: frozenset[str] = frozenset(),
 ) -> list[RankedFood]:
     ranked: list[RankedFood] = []
     active_needs = [need for need in needs if need.deficit is not None and need.deficit > 0]
+    normalized_required_tags = frozenset(
+        tag.strip().lower().replace("-", "_").replace(" ", "_")
+        for tag in required_diet_tags
+    )
 
     for candidate in candidates:
         if candidate.allergens & excluded_allergens:
+            continue
+        if not normalized_required_tags.issubset(candidate.diet_tags):
             continue
         score = Decimal(0)
         reasons: list[RecommendationReason] = []
@@ -61,7 +70,9 @@ def rank_candidates(
                     contribution_per_100g=contribution,
                 )
             )
-        taste_matches = candidate.taste_attributes & preferred_tastes
+        taste_matches = (
+            candidate.taste_attributes | candidate.texture_attributes
+        ) & preferred_tastes
         if taste_matches:
             score += Decimal(len(taste_matches))
             reasons.append(

@@ -21,6 +21,9 @@ class FixtureProductProvider:
                 ProviderNutrient("sodium", Decimal("0.18"), "g"),
             ),
             raw_payload={"fixture": True, "basis": "per_100g"},
+            diet_tags=("vegetarian",),
+            taste_attributes=("sweet", "cinnamon"),
+            texture_attributes=("soft", "creamy"),
         ),
         ("ean_13", "5012345678917"): ProviderFood(
             source="foodtaste_fixture",
@@ -36,6 +39,9 @@ class FixtureProductProvider:
                 ProviderNutrient("sodium", Decimal("0.21"), "g"),
             ),
             raw_payload={"fixture": True, "basis": "per_100g"},
+            diet_tags=("vegan", "vegetarian", "gluten_free", "dairy_free"),
+            taste_attributes=("savory", "tomato"),
+            texture_attributes=("soft", "hearty"),
         ),
     }
 

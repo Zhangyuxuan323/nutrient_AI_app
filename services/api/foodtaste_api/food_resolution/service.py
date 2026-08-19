@@ -1,7 +1,11 @@
+import logging
+
 from foodtaste_api.models import DataSource, Food, FoodNutrient, ProductIdentifier
 from foodtaste_api.providers.base import ProductProvider
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
 
 
 class FoodNotFoundError(LookupError):
@@ -22,7 +26,14 @@ class FoodResolver:
             return existing.food
 
         for provider in self.providers:
-            result = provider.resolve(scheme, value)
+            try:
+                result = provider.resolve(scheme, value)
+            except Exception:
+                logger.exception(
+                    "Food provider resolution failed",
+                    extra={"provider": provider.name, "scheme": scheme},
+                )
+                continue
             if result is None:
                 continue
             source = session.scalar(select(DataSource).where(DataSource.name == result.source))
@@ -34,6 +45,9 @@ class FoodResolver:
                 name=result.name,
                 brand=result.brand,
                 allergens=list(result.allergens),
+                diet_tags=list(result.diet_tags),
+                taste_attributes=list(result.taste_attributes),
+                texture_attributes=list(result.texture_attributes),
                 source=source,
                 source_record_id=result.source_record_id,
                 raw_payload=result.raw_payload,

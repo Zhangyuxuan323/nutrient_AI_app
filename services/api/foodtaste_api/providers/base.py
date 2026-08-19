@@ -20,6 +20,9 @@ class ProviderFood:
     allergens: tuple[str, ...]
     nutrients: tuple[ProviderNutrient, ...]
     raw_payload: dict[str, object]
+    diet_tags: tuple[str, ...] = ()
+    taste_attributes: tuple[str, ...] = ()
+    texture_attributes: tuple[str, ...] = ()
 
 
 class ProductProvider(Protocol):

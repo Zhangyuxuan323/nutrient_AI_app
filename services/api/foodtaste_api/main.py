@@ -1,15 +1,25 @@
+import asyncio
 from collections import defaultdict
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
+from foodtaste_api.auth.service import (
+    decode_access_token,
+    hash_password,
+    issue_access_token,
+    normalize_email,
+    verify_password,
+)
 from foodtaste_api.config import get_settings
 from foodtaste_api.database import Base, SessionFactory
 from foodtaste_api.food_catalog.fixtures import ensure_development_food_catalog
@@ -19,11 +29,16 @@ from foodtaste_api.models import (
     Food,
     Meal,
     MealItem,
+    MealItemRevision,
+    PortionBenchmark,
+    ProductBatch,
     Profile,
     RecommendationFeedback,
     RecommendationRecord,
     ScanConfirmation,
     ScanJob,
+    TraceEvent,
+    User,
     now_utc,
 )
 from foodtaste_api.nutrition.calculations import (
@@ -31,24 +46,42 @@ from foodtaste_api.nutrition.calculations import (
     NutrientGap,
     amount_consumed,
 )
+from foodtaste_api.portioning.benchmark import evaluate_observation, summarize_observations
+from foodtaste_api.privacy.service import delete_account_data, export_account_data
+from foodtaste_api.providers.base import ProductProvider
 from foodtaste_api.providers.fixtures import FixtureProductProvider
+from foodtaste_api.providers.open_food_facts import OpenFoodFactsProvider
 from foodtaste_api.recommendations.engine import CandidateFood, NutrientNeed, rank_candidates
+from foodtaste_api.scanning.purge import run_image_purge_loop
 from foodtaste_api.scanning.storage import LocalObjectStorage, ObjectStorage
-from foodtaste_api.scanning.vision import FixtureFoodRecognitionProvider, FoodRecognitionProvider
+from foodtaste_api.scanning.vision import (
+    FixtureFoodRecognitionProvider,
+    FoodRecognitionProvider,
+    GeminiFoodRecognitionProvider,
+    HuggingFaceFoodRecognitionProvider,
+)
 from foodtaste_api.schemas import (
+    AuthCredentials,
+    AuthTokenResponse,
     DailySummary,
     FeedbackInput,
     FeedbackResponse,
     FoodResponse,
     IdentifierInput,
+    MealItemDetail,
     MealItemInput,
     MealItemResponse,
+    MealItemUpdate,
     NutrientGapResponse,
     NutrientValue,
     NutritionPreviewResponse,
     NutritionStateResponse,
     NutritionTargetResponse,
     NutritionTotal,
+    PortionBenchmarkInput,
+    PortionBenchmarkReport,
+    PortionBenchmarkResponse,
+    ProductBatchTraceResponse,
     ProfileInput,
     ProfileResponse,
     RecommendationItemResponse,
@@ -57,6 +90,9 @@ from foodtaste_api.schemas import (
     ScanConfirmationInput,
     ScanConfirmationResponse,
     ScanJobResponse,
+    TraceEventResponse,
+    WeeklyDaySummary,
+    WeeklySummary,
 )
 
 
@@ -66,6 +102,9 @@ def food_response(food: Food) -> FoodResponse:
         name=food.name,
         brand=food.brand,
         allergens=food.allergens,
+        diet_tags=food.diet_tags,
+        taste_attributes=food.taste_attributes,
+        texture_attributes=food.texture_attributes,
         source=food.source.name,
         source_version=food.source.version,
         source_record_id=food.source_record_id,
@@ -89,6 +128,8 @@ def nutrient_values_for_targets(
         total: Decimal | None = Decimal(0)
         if meal:
             for item in meal.items:
+                if item.deleted_at is not None:
+                    continue
                 nutrient = next(
                     (
                         value
@@ -123,33 +164,149 @@ def create_app(
     object_storage: ObjectStorage | None = None,
     recognition_provider: FoodRecognitionProvider | None = None,
 ) -> FastAPI:
+    settings = get_settings()
+    storage = object_storage or LocalObjectStorage()
+
     @asynccontextmanager
     async def lifespan(_: FastAPI):  # type: ignore[no-untyped-def]
-        Base.metadata.create_all(session_factory.kw["bind"])
-        yield
+        bind = session_factory.kw["bind"]
+        if bind.dialect.name == "sqlite":
+            Base.metadata.create_all(bind)
+        purge_task: asyncio.Task[None] | None = None
+        if bind.dialect.name != "sqlite":
+            purge_task = asyncio.create_task(
+                run_image_purge_loop(
+                    session_factory,
+                    storage,
+                    retention_hours=settings.image_retention_hours,
+                    interval_seconds=settings.image_purge_interval_seconds,
+                )
+            )
+        try:
+            yield
+        finally:
+            if purge_task is not None:
+                purge_task.cancel()
+                try:
+                    await purge_task
+                except asyncio.CancelledError:
+                    pass
 
     app = FastAPI(title="FoodTaste AI Nutritionist API", version="0.1.0", lifespan=lifespan)
-    if get_settings().environment == "development":
+    if settings.environment == "development":
         app.add_middleware(
             CORSMiddleware,
             allow_origins=["http://localhost:8081", "http://localhost:19006"],
-            allow_methods=["GET", "POST", "PUT", "OPTIONS"],
-            allow_headers=["Content-Type"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type"],
         )
     app.state.session_factory = session_factory
-    resolver = FoodResolver([FixtureProductProvider()])
-    storage = object_storage or LocalObjectStorage()
-    vision_provider = recognition_provider or FixtureFoodRecognitionProvider()
+    providers: list[ProductProvider] = [FixtureProductProvider()]
+    if settings.open_food_facts_enabled:
+        providers.append(OpenFoodFactsProvider(timeout_seconds=settings.provider_timeout_seconds))
+    resolver = FoodResolver(providers)
+    vision_provider = recognition_provider or (
+        HuggingFaceFoodRecognitionProvider(
+            token=settings.huggingface_token or "",
+            model=settings.huggingface_vision_model,
+            timeout_seconds=settings.provider_timeout_seconds,
+        )
+        if settings.vision_provider == "huggingface"
+        else (
+            GeminiFoodRecognitionProvider(
+                api_key=settings.gemini_api_key or "",
+                model=settings.gemini_vision_model,
+                timeout_seconds=settings.provider_timeout_seconds,
+            )
+            if settings.vision_provider == "gemini"
+            else FixtureFoodRecognitionProvider()
+        )
+    )
 
     def session_dependency(request: Request):  # type: ignore[no-untyped-def]
         with request.app.state.session_factory() as session:
             yield session
 
     SessionDependency = Annotated[Session, Depends(session_dependency)]
+    bearer = HTTPBearer(auto_error=False)
+
+    def authenticated_user_id(
+        request: Request,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    ) -> str:
+        if credentials is None or credentials.scheme.lower() != "bearer":
+            raise HTTPException(status_code=401, detail="Authentication required")
+        user_id = decode_access_token(credentials.credentials, settings)
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid or expired access token")
+        with request.app.state.session_factory() as session:
+            if session.get(User, user_id) is None:
+                raise HTTPException(status_code=401, detail="Account not found")
+        return user_id
+
+    CurrentUserId = Annotated[str, Depends(authenticated_user_id)]
+
+    def require_owner(current_user_id: str, requested_user_id: str) -> None:
+        if current_user_id != requested_user_id:
+            raise HTTPException(status_code=403, detail="This resource belongs to another account")
+
+    def require_owned_scan(session: Session, scan_id: str, current_user_id: str) -> ScanJob:
+        job = session.get(ScanJob, scan_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Scan not found")
+        require_owner(current_user_id, job.user_id)
+        return job
 
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.post(
+        "/api/v1/auth/register",
+        response_model=AuthTokenResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def register(payload: AuthCredentials, session: SessionDependency) -> AuthTokenResponse:
+        email = normalize_email(payload.email)
+        if session.scalar(select(User).where(User.email == email)) is not None:
+            raise HTTPException(status_code=409, detail="An account already uses this email")
+        user = User(email=email, password_hash=hash_password(payload.password))
+        session.add(user)
+        session.commit()
+        token, expires_in = issue_access_token(user, settings)
+        return AuthTokenResponse(
+            access_token=token,
+            user_id=user.id,
+            expires_in_seconds=expires_in,
+        )
+
+    @app.post("/api/v1/auth/login", response_model=AuthTokenResponse)
+    def login(payload: AuthCredentials, session: SessionDependency) -> AuthTokenResponse:
+        user = session.scalar(select(User).where(User.email == normalize_email(payload.email)))
+        if user is None or not verify_password(payload.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Email or password is incorrect")
+        token, expires_in = issue_access_token(user, settings)
+        return AuthTokenResponse(
+            access_token=token,
+            user_id=user.id,
+            expires_in_seconds=expires_in,
+        )
+
+    @app.get("/api/v1/account/export")
+    def export_account(
+        session: SessionDependency, current_user_id: CurrentUserId
+    ) -> dict[str, object]:
+        user = session.get(User, current_user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="Account not found")
+        return cast(dict[str, object], jsonable_encoder(export_account_data(session, user)))
+
+    @app.delete("/api/v1/account", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_account(session: SessionDependency, current_user_id: CurrentUserId) -> None:
+        user = session.get(User, current_user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="Account not found")
+        delete_account_data(session, storage, user)
 
     @app.post("/api/v1/foods/resolve", response_model=FoodResponse)
     def resolve_food(payload: IdentifierInput, session: SessionDependency) -> FoodResponse:
@@ -182,6 +339,40 @@ def create_app(
         if food is None:
             raise HTTPException(status_code=404, detail="Food not found")
         return food_response(food)
+
+    @app.get("/api/v1/foods/{food_id}/trace", response_model=list[ProductBatchTraceResponse])
+    def get_food_trace(
+        food_id: str, session: SessionDependency
+    ) -> list[ProductBatchTraceResponse]:
+        if session.get(Food, food_id) is None:
+            raise HTTPException(status_code=404, detail="Food not found")
+        batches = session.scalars(
+            select(ProductBatch)
+            .where(ProductBatch.food_id == food_id)
+            .order_by(ProductBatch.created_at)
+        ).all()
+        return [
+            ProductBatchTraceResponse(
+                batch_id=batch.id,
+                lot_code=batch.lot_code,
+                best_before=batch.best_before,
+                source=batch.source,
+                events=[
+                    TraceEventResponse(
+                        event_type=event.event_type,
+                        event_time=event.event_time,
+                        location=event.location,
+                        source=event.source,
+                    )
+                    for event in session.scalars(
+                        select(TraceEvent)
+                        .where(TraceEvent.batch_id == batch.id)
+                        .order_by(TraceEvent.event_time)
+                    )
+                ],
+            )
+            for batch in batches
+        ]
 
     @app.get(
         "/api/v1/foods/{food_id}/nutrition-preview",
@@ -243,10 +434,26 @@ def create_app(
         session.flush()
         return item
 
+    def require_owned_meal_item(
+        session: Session, meal_item_id: str, current_user_id: str
+    ) -> MealItem:
+        item = session.scalar(
+            select(MealItem)
+            .join(Meal)
+            .options(selectinload(MealItem.meal), selectinload(MealItem.food))
+            .where(MealItem.id == meal_item_id, Meal.user_id == current_user_id)
+        )
+        if item is None or item.deleted_at is not None:
+            raise HTTPException(status_code=404, detail="Meal item not found")
+        return item
+
     @app.post(
         "/api/v1/meal-items", response_model=MealItemResponse, status_code=status.HTTP_201_CREATED
     )
-    def add_meal_item(payload: MealItemInput, session: SessionDependency) -> MealItem:
+    def add_meal_item(
+        payload: MealItemInput, session: SessionDependency, current_user_id: CurrentUserId
+    ) -> MealItem:
+        require_owner(current_user_id, payload.user_id)
         food = session.get(Food, payload.food_id)
         if food is None:
             raise HTTPException(status_code=404, detail="Food not found")
@@ -261,12 +468,77 @@ def create_app(
         session.commit()
         return item
 
-    @app.get("/api/v1/nutrition/summary", response_model=DailySummary)
-    def nutrition_summary(
-        user_id: str,
+    @app.get("/api/v1/meal-items", response_model=list[MealItemDetail])
+    def list_meal_items(
         consumed_on: Annotated[date, Query(alias="date")],
         session: SessionDependency,
-    ) -> DailySummary:
+        current_user_id: CurrentUserId,
+    ) -> list[MealItemDetail]:
+        items = session.scalars(
+            select(MealItem)
+            .join(Meal)
+            .options(selectinload(MealItem.meal), selectinload(MealItem.food))
+            .where(
+                Meal.user_id == current_user_id,
+                Meal.consumed_on == consumed_on,
+                MealItem.deleted_at.is_(None),
+            )
+            .order_by(MealItem.created_at)
+        ).all()
+        return [
+            MealItemDetail(
+                id=item.id,
+                meal_id=item.meal_id,
+                food_id=item.food_id,
+                food_name=item.food.name,
+                consumed_mass_g=item.consumed_mass_g,
+                consumed_on=item.meal.consumed_on,
+                calculation_version=item.calculation_version,
+            )
+            for item in items
+        ]
+
+    @app.patch("/api/v1/meal-items/{meal_item_id}", response_model=MealItemResponse)
+    def update_meal_item(
+        meal_item_id: str,
+        payload: MealItemUpdate,
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
+    ) -> MealItem:
+        item = require_owned_meal_item(session, meal_item_id, current_user_id)
+        session.add(
+            MealItemRevision(
+                meal_item_id=item.id,
+                user_id=current_user_id,
+                action="mass_updated",
+                previous_mass_g=item.consumed_mass_g,
+                new_mass_g=payload.consumed_mass_g,
+            )
+        )
+        item.consumed_mass_g = payload.consumed_mass_g
+        session.commit()
+        return item
+
+    @app.delete("/api/v1/meal-items/{meal_item_id}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_meal_item(
+        meal_item_id: str,
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
+    ) -> None:
+        item = require_owned_meal_item(session, meal_item_id, current_user_id)
+        session.add(
+            MealItemRevision(
+                meal_item_id=item.id,
+                user_id=current_user_id,
+                action="deleted",
+                previous_mass_g=item.consumed_mass_g,
+                new_mass_g=None,
+            )
+        )
+        item.deleted_at = now_utc()
+        session.commit()
+
+    def totals_for_day(session: Session, user_id: str, consumed_on: date) -> list[NutritionTotal]:
         meal = session.scalar(
             select(Meal)
             .options(
@@ -277,25 +549,78 @@ def create_app(
         totals: dict[tuple[str, str], Decimal | None] = defaultdict(lambda: Decimal(0))
         if meal:
             for item in meal.items:
+                if item.deleted_at is not None:
+                    continue
                 for nutrient in item.food.nutrients:
                     key = (nutrient.nutrient_code, nutrient.unit)
                     scaled = amount_consumed(nutrient.amount_per_100g, item.consumed_mass_g)
                     current = totals[key]
                     totals[key] = None if scaled is None or current is None else current + scaled
+        return [
+            NutritionTotal(code=code, amount=value, unit=unit)
+            for (code, unit), value in sorted(totals.items())
+        ]
+
+    @app.get("/api/v1/nutrition/summary", response_model=DailySummary)
+    def nutrition_summary(
+        user_id: str,
+        consumed_on: Annotated[date, Query(alias="date")],
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
+    ) -> DailySummary:
+        require_owner(current_user_id, user_id)
         return DailySummary(
             user_id=user_id,
             consumed_on=consumed_on,
+            totals=totals_for_day(session, user_id, consumed_on),
+            calculation_version=CALCULATION_VERSION,
+        )
+
+    @app.get("/api/v1/nutrition/weekly-summary", response_model=WeeklySummary)
+    def weekly_nutrition_summary(
+        user_id: str,
+        week_of: date,
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
+    ) -> WeeklySummary:
+        require_owner(current_user_id, user_id)
+        week_start = week_of - timedelta(days=week_of.weekday())
+        days = [
+            WeeklyDaySummary(
+                consumed_on=week_start + timedelta(days=offset),
+                totals=totals_for_day(session, user_id, week_start + timedelta(days=offset)),
+            )
+            for offset in range(7)
+        ]
+        weekly_totals: dict[tuple[str, str], Decimal | None] = {}
+        for day in days:
+            for nutrient in day.totals:
+                key = (nutrient.code, nutrient.unit)
+                current = weekly_totals.get(key, Decimal(0))
+                weekly_totals[key] = (
+                    None
+                    if current is None or nutrient.amount is None
+                    else current + nutrient.amount
+                )
+        return WeeklySummary(
+            user_id=user_id,
+            week_start=week_start,
+            days=days,
             totals=[
-                NutritionTotal(code=code, amount=value, unit=unit)
-                for (code, unit), value in totals.items()
+                NutritionTotal(code=code, amount=amount, unit=unit)
+                for (code, unit), amount in sorted(weekly_totals.items())
             ],
             calculation_version=CALCULATION_VERSION,
         )
 
     @app.put("/api/v1/profiles/{user_id}", response_model=ProfileResponse)
     def upsert_profile(
-        user_id: str, payload: ProfileInput, session: SessionDependency
+        user_id: str,
+        payload: ProfileInput,
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
     ) -> ProfileResponse:
+        require_owner(current_user_id, user_id)
         profile = session.scalar(select(Profile).where(Profile.user_id == user_id))
         if profile is None:
             profile = Profile(user_id=user_id, **payload.model_dump())
@@ -318,7 +643,10 @@ def create_app(
         )
 
     @app.get("/api/v1/profiles/{user_id}", response_model=ProfileResponse)
-    def get_profile(user_id: str, session: SessionDependency) -> ProfileResponse:
+    def get_profile(
+        user_id: str, session: SessionDependency, current_user_id: CurrentUserId
+    ) -> ProfileResponse:
+        require_owner(current_user_id, user_id)
         profile = require_profile(session, user_id)
         return ProfileResponse(
             user_id=profile.user_id,
@@ -346,8 +674,10 @@ def create_app(
     def nutrition_targets(
         user_id: str,
         session: SessionDependency,
+        current_user_id: CurrentUserId,
         on_date: Annotated[date | None, Query()] = None,
     ) -> list[NutritionTargetResponse]:
+        require_owner(current_user_id, user_id)
         profile = require_profile(session, user_id)
         target_date = on_date or date.today()
         return [
@@ -380,8 +710,10 @@ def create_app(
     def nutrition_state(
         user_id: str,
         session: SessionDependency,
+        current_user_id: CurrentUserId,
         consumed_on: Annotated[date, Query(alias="date")],
     ) -> NutritionStateResponse:
+        require_owner(current_user_id, user_id)
         gaps, guideline_version = state_for_user(session, user_id, consumed_on)
         return NutritionStateResponse(
             user_id=user_id,
@@ -394,28 +726,30 @@ def create_app(
     def recommendations(
         user_id: str,
         session: SessionDependency,
+        current_user_id: CurrentUserId,
         consumed_on: Annotated[date, Query(alias="date")],
     ) -> RecommendationResponse:
+        require_owner(current_user_id, user_id)
         profile = require_profile(session, user_id)
         gaps, guideline_version = state_for_user(session, user_id, consumed_on)
         foods = session.scalars(select(Food).options(selectinload(Food.nutrients))).all()
-        candidates = (
-            []
-            if profile.dietary_restrictions
-            else [
-                CandidateFood(
-                    food.id,
-                    food.name,
-                    frozenset(food.allergens),
-                    {value.nutrient_code: value.amount_per_100g for value in food.nutrients},
-                )
-                for food in foods
-            ]
-        )
+        candidates = [
+            CandidateFood(
+                food.id,
+                food.name,
+                frozenset(food.allergens),
+                {value.nutrient_code: value.amount_per_100g for value in food.nutrients},
+                frozenset(food.diet_tags),
+                frozenset(food.taste_attributes),
+                frozenset(food.texture_attributes),
+            )
+            for food in foods
+        ]
         ranked = rank_candidates(
             candidates,
             [NutrientNeed(gap.nutrient_code, gap.gap) for gap in gaps if gap.state == "deficit"],
             excluded_allergens=frozenset(profile.allergies),
+            required_diet_tags=frozenset(profile.dietary_restrictions),
             preferred_tastes=frozenset(profile.taste_preferences),
         )
         items = [
@@ -451,8 +785,16 @@ def create_app(
         status_code=status.HTTP_201_CREATED,
     )
     def recommendation_feedback(
-        payload: FeedbackInput, session: SessionDependency
+        payload: FeedbackInput, session: SessionDependency, current_user_id: CurrentUserId
     ) -> FeedbackResponse:
+        require_owner(current_user_id, payload.user_id)
+        if payload.recommendation_id is not None:
+            recommendation = session.get(RecommendationRecord, payload.recommendation_id)
+            if recommendation is None:
+                raise HTTPException(status_code=404, detail="Recommendation not found")
+            require_owner(current_user_id, recommendation.user_id)
+        if payload.food_id is not None and session.get(Food, payload.food_id) is None:
+            raise HTTPException(status_code=404, detail="Food not found")
         feedback = RecommendationFeedback(**payload.model_dump())
         session.add(feedback)
         session.commit()
@@ -474,8 +816,10 @@ def create_app(
     async def create_image_scan(
         user_id: str,
         session: SessionDependency,
+        current_user_id: CurrentUserId,
         image: Annotated[UploadFile, File()],
     ) -> ScanJobResponse:
+        require_owner(current_user_id, user_id)
         allowed_types = {"image/jpeg": ".jpg", "image/png": ".png"}
         extension = allowed_types.get(image.content_type or "")
         if extension is None:
@@ -488,7 +832,7 @@ def create_app(
         catalog = ensure_development_food_catalog(session)
         foods_by_name = {food.name.lower(): food for food in catalog}
         try:
-            result = vision_provider.recognize(object_key)
+            result = vision_provider.recognize(content)
         except Exception as error:
             job = ScanJob(
                 user_id=user_id,
@@ -551,30 +895,79 @@ def create_app(
         return scan_response(job)
 
     @app.get("/api/v1/scans/{scan_id}", response_model=ScanJobResponse)
-    def get_scan(scan_id: str, session: SessionDependency) -> ScanJobResponse:
-        job = session.get(ScanJob, scan_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Scan not found")
+    def get_scan(
+        scan_id: str, session: SessionDependency, current_user_id: CurrentUserId
+    ) -> ScanJobResponse:
+        job = require_owned_scan(session, scan_id, current_user_id)
         return scan_response(job)
 
     @app.post("/api/v1/scans/{scan_id}/cancel", status_code=status.HTTP_204_NO_CONTENT)
-    def cancel_scan(scan_id: str, session: SessionDependency) -> None:
-        job = session.get(ScanJob, scan_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Scan not found")
+    def cancel_scan(
+        scan_id: str, session: SessionDependency, current_user_id: CurrentUserId
+    ) -> None:
+        job = require_owned_scan(session, scan_id, current_user_id)
         if job.status != "awaiting_confirmation":
             raise HTTPException(status_code=409, detail="Scan cannot be cancelled")
         job.status = "cancelled"
         session.commit()
 
     @app.delete("/api/v1/scans/{scan_id}/image", status_code=status.HTTP_204_NO_CONTENT)
-    def delete_scan_image(scan_id: str, session: SessionDependency) -> None:
-        job = session.get(ScanJob, scan_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Scan not found")
+    def delete_scan_image(
+        scan_id: str, session: SessionDependency, current_user_id: CurrentUserId
+    ) -> None:
+        job = require_owned_scan(session, scan_id, current_user_id)
         storage.delete(job.object_key)
         job.image_deleted_at = now_utc()
         session.commit()
+
+    @app.post(
+        "/api/v1/scans/{scan_id}/portion-benchmarks",
+        response_model=PortionBenchmarkResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_portion_benchmark(
+        scan_id: str,
+        payload: PortionBenchmarkInput,
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
+    ) -> PortionBenchmarkResponse:
+        require_owned_scan(session, scan_id, current_user_id)
+        if session.get(Food, payload.food_id) is None:
+            raise HTTPException(status_code=404, detail="Food not found")
+        metrics = evaluate_observation(payload.estimated_mass_g, payload.actual_mass_g)
+        benchmark = PortionBenchmark(
+            scan_job_id=scan_id,
+            **payload.model_dump(),
+            absolute_error_g=metrics.absolute_error_g,
+            absolute_percent_error=metrics.absolute_percent_error,
+        )
+        session.add(benchmark)
+        session.commit()
+        return PortionBenchmarkResponse.model_validate(benchmark, from_attributes=True)
+
+    @app.get("/api/v1/portion-benchmarks/report", response_model=PortionBenchmarkReport)
+    def portion_benchmark_report(
+        session: SessionDependency,
+        current_user_id: CurrentUserId,
+        estimation_method: Annotated[str | None, Query()] = None,
+    ) -> PortionBenchmarkReport:
+        query = (
+            select(PortionBenchmark)
+            .join(ScanJob, PortionBenchmark.scan_job_id == ScanJob.id)
+            .where(ScanJob.user_id == current_user_id)
+        )
+        if estimation_method is not None:
+            query = query.where(PortionBenchmark.estimation_method == estimation_method)
+        benchmarks = session.scalars(query).all()
+        report = summarize_observations(
+            [(item.estimated_mass_g, item.actual_mass_g) for item in benchmarks]
+        )
+        return PortionBenchmarkReport(
+            sample_count=report.sample_count,
+            mean_absolute_error_g=report.mean_absolute_error_g,
+            mean_absolute_percent_error=report.mean_absolute_percent_error,
+            estimation_method=estimation_method,
+        )
 
     @app.post(
         "/api/v1/scans/{scan_id}/confirm",
@@ -585,10 +978,9 @@ def create_app(
         scan_id: str,
         payload: ScanConfirmationInput,
         session: SessionDependency,
+        current_user_id: CurrentUserId,
     ) -> ScanConfirmationResponse:
-        job = session.get(ScanJob, scan_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Scan not found")
+        job = require_owned_scan(session, scan_id, current_user_id)
         if job.status != "awaiting_confirmation":
             raise HTTPException(status_code=409, detail="Scan is not awaiting confirmation")
         food = session.scalar(

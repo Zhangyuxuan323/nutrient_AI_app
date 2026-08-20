@@ -18,10 +18,28 @@
       "expo-secure-store"
     ],
     "android": {
-      "package": "com.foodtaste.nutritionist"
+      "package": "com.foodtaste.nutritionist",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.foodtaste.nutritionist"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "381c55fd-2682-4dd8-951a-9c7d675f138c"
+      }
+    },
+    "owner": "lucaszhang123",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/381c55fd-2682-4dd8-951a-9c7d675f138c"
     }
   }
 }

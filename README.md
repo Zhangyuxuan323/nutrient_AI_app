@@ -106,15 +106,22 @@ Run `npm run typecheck` for TypeScript validation and `npm run web` to start Exp
 
 ## Cloud deployment (demo stage)
 
-The API and Postgres run continuously on a single AWS EC2 instance (`infra/docker/docker-compose.prod.yml`), so testers can use Expo Go without the developer's laptop staying on. This is a demo-stage setup for a handful of testers, not a scaling architecture.
+Two independent pieces make the app usable by testers without the developer's laptop staying on. Neither the "Physical iPhone with WSL 2" section nor `make mobile`/`make mobile-device`/`make mobile-remote` above are used for this; those start a local Metro/API tied to the developer's machine and remain for local development only.
 
-Testers point Expo Go at the server instead of a LAN/tunnel address:
+**Backend (AWS EC2):** the API and Postgres run continuously on a single EC2 instance (`infra/docker/docker-compose.prod.yml`). See `docs/DECISIONS.md` (ADR-011) for why EC2 + Docker Compose was chosen. To redeploy after changes, whoever holds the SSH key runs `./scripts/deploy.sh` (reads the server address from the gitignored `infra/aws/host.txt`; rsyncs the repo and rebuilds containers, leaving the server's `.env` secrets untouched). The server's `.env` is never committed; it holds `FOODTASTE_AUTH_SECRET`, `FOODTASTE_POSTGRES_PASSWORD`, and `FOODTASTE_GEMINI_API_KEY`.
+
+**Mobile bundle (EAS Update):** testers do not run Metro themselves. Instead, the app bundle is published to Expo's CDN with EAS Update, and testers open a stable link in their phone's browser and tap "Open in Expo Go" (or scan the QR shown on that page):
+
+```
+https://expo.dev/accounts/lucaszhang123/projects/foodtaste-ai/updates/<latest-update-group-id>
+```
+
+`apps/mobile/.env.production` supplies `EXPO_PUBLIC_API_URL` (the EC2 Elastic IP) for this build; it is committed since the value isn't secret. Whoever publishes needs to be logged in (`npx eas-cli login`, once per machine). To publish a new snapshot after mobile code changes:
 
 ```bash
 cd apps/mobile
-EXPO_PUBLIC_API_URL=http://<server-elastic-ip>:8000 npm start
+rm -rf /tmp/metro-cache dist .expo   # Metro's export cache does not key on env changes; stale IPs/URLs get silently reused otherwise
+npx eas-cli update --branch production --message "<what changed>"
 ```
 
-To redeploy after making changes, ask whoever holds the SSH key to run `./scripts/deploy.sh` (reads the server address from the gitignored `infra/aws/host.txt`; rsyncs the repo and rebuilds containers, leaving the server's `.env` secrets untouched). The server's `.env` is never committed; it holds `FOODTASTE_AUTH_SECRET`, `FOODTASTE_POSTGRES_PASSWORD`, and `FOODTASTE_GEMINI_API_KEY` generated/copied at provisioning time.
-
-See `docs/DECISIONS.md` (ADR-011) for why EC2 + Docker Compose was chosen over other AWS options at this stage.
+The command prints a new "EAS Dashboard" URL each time — share that one with testers; old links keep serving their original snapshot.

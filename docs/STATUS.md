@@ -28,6 +28,7 @@
 - Bounded Open Food Facts resolution, GS1 Digital Link parsing, and canonical provider caching.
 - Validated guideline imports and GS1/EPCIS-compatible product batch and trace read models.
 - API and Postgres deployed to a single AWS EC2 instance (Elastic IP, restart-on-boot) so testers can use Expo Go without the developer's machine staying on; see ADR-011.
+- Mobile bundle published via EAS Update (Expo CDN) so Expo Go does not depend on a locally running Metro process; see ADR-012.
 
 ## Tests passing
 

@@ -77,6 +77,22 @@ describe("mobile API diagnostics", () => {
     await expect(checkApiHealth()).rejects.toMatchObject({ category: "unexpected-response", status: 200 });
   });
 
+  it("clears the session and notifies once when the server rejects a stored token", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ detail: "Invalid or expired access token" }, { status: 401 })),
+    );
+    const { configureAuth, onSessionRejectedByServer, saveProfile } = await loadApi("http://10.0.0.2:8002");
+    configureAuth({ access_token: "stale", token_type: "bearer", user_id: "user", expires_in_seconds: 60 });
+    const rejected = vi.fn();
+    onSessionRejectedByServer(rejected);
+    await expect(saveProfile([])).rejects.toMatchObject({ category: "http", status: 401 });
+    expect(rejected).toHaveBeenCalledTimes(1);
+    // A subsequent call with no session should report "authentication", not fire the handler again.
+    await expect(saveProfile([])).rejects.toMatchObject({ category: "authentication" });
+    expect(rejected).toHaveBeenCalledTimes(1);
+  });
+
   it("returns HTTP 200 for normal health JSON", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ status: "ok" })));
     const { checkApiHealth } = await loadApi("http://10.0.0.2:8002/");

@@ -36,6 +36,7 @@ import {
   Food,
   MealItemDetail,
   NutritionState,
+  onSessionRejectedByServer,
   ProductBatchTrace,
   Recommendation,
   resolveFood,
@@ -161,6 +162,15 @@ export default function App() {
       configureAuth(stored);
       setSession(stored);
     });
+  }, []);
+
+  useEffect(() => {
+    onSessionRejectedByServer(() => {
+      void signOut();
+      setError("Your session expired. Please sign in again.");
+    });
+    return () => onSessionRejectedByServer(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

@@ -162,9 +162,16 @@ export class ApiError extends Error {
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
 let authSession: AuthSession | null = null;
+let onSessionRejected: (() => void) | null = null;
 
 export function configureAuth(session: AuthSession | null): void {
   authSession = session;
+}
+
+// Lets the app react to a server-rejected token (expired/invalid) by signing the user out,
+// instead of every screen silently failing with a raw "Invalid or expired access token" error.
+export function onSessionRejectedByServer(handler: (() => void) | null): void {
+  onSessionRejected = handler;
 }
 
 function requireUserId(): string {
@@ -230,6 +237,10 @@ async function request<T>(
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
     const detail = typeof body?.detail === "string" ? body.detail : "The FoodTaste service returned an error.";
+    if (response.status === 401 && authSession) {
+      authSession = null;
+      onSessionRejected?.();
+    }
     throw new ApiError(detail, "http", response.status);
   }
   if (response.status === 204) return undefined as T;

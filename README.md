@@ -125,3 +125,10 @@ npx eas-cli update --branch production --message "<what changed>"
 ```
 
 The command prints a new "EAS Dashboard" URL each time — share that one with testers; old links keep serving their original snapshot.
+
+A branch alone is not servable — Expo Go/`expo-updates` resolve updates through a **channel**, and a channel must exist and be linked to the branch (`npx eas-cli channel:create production` once; it links to the existing `production` branch automatically). Without it, every client request 404s with "There is no channel named production...", indistinguishable from the client side from the env-var bug above. Sanity-check the whole pipeline end-to-end (not just the local `dist/` bundle) after any change:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H "expo-platform: ios" -H "expo-runtime-version: 0.1.0" -H "expo-channel-name: production" -H "expo-protocol-version: 1" "https://u.expo.dev/381c55fd-2682-4dd8-951a-9c7d675f138c"
+# expect 200; a 404 means the channel/branch link is missing
+```

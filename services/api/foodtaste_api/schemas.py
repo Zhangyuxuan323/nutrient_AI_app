@@ -17,9 +17,81 @@ class AuthTokenResponse(BaseModel):
 
 
 class IdentifierInput(BaseModel):
-    scheme: str = Field(pattern="^(ean_13|ean_8|upc_a|upc_e|qr|data_matrix|gs1)$")
+    scheme: str = Field(pattern="^(ean_13|ean_8|upc_a|upc_e|qr|data_matrix|gs1|plu)$")
     value: str = Field(min_length=1, max_length=160)
     raw_value: str = Field(min_length=1, max_length=300)
+
+
+class ScanContextResponse(BaseModel):
+    """What the scanned symbol carried besides product identity."""
+
+    identifier_kind: str
+    net_weight_g: Decimal | None = None
+    weight_confirmed: bool = False
+    price_cents: int | None = None
+    lot_code: str | None = None
+    best_before: str | None = None
+    organic: bool | None = None
+    plu_description: str | None = None
+    in_store_item_code: str | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
+class ResolvedProductResponse(BaseModel):
+    food: "FoodResponse"
+    context: ScanContextResponse
+    suggested_portion_g: Decimal | None = None
+    suggested_portion_label: str | None = None
+
+
+class UnresolvedProductResponse(BaseModel):
+    """A 404 body that still returns what the scan did establish."""
+
+    detail: str
+    hint: str
+    context: ScanContextResponse | None = None
+
+
+class TasteMetricResponse(BaseModel):
+    ordinal: int
+    key: str
+    name_en: str
+    name_zh: str
+    group: str
+    anchor_zero: str
+    anchor_hundred: str
+    reading: str
+    derived: bool
+    note: str | None = None
+
+
+class TasteStandardResponse(BaseModel):
+    version: str
+    title_en: str
+    title_zh: str
+    metrics: list[TasteMetricResponse]
+
+
+class TasteScoreResponse(BaseModel):
+    key: str
+    ordinal: int
+    name_en: str
+    name_zh: str
+    group: str
+    score: float | None
+    assessment: str
+    anchor_zero: str
+    anchor_hundred: str
+    basis: str | None = None
+
+
+class TasteProfileResponse(BaseModel):
+    food_id: str
+    food_name: str
+    standard_version: str
+    panel_version: str
+    coverage: float
+    scores: list[TasteScoreResponse]
 
 
 class NutrientValue(BaseModel):

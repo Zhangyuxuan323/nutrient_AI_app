@@ -1,0 +1,3814 @@
+{
+  "version": "au-reference-v1",
+  "basis": "per_100g_edible_portion",
+  "units": {
+    "energy_kj": "kJ",
+    "energy_kcal": "kcal",
+    "protein": "g",
+    "fat": "g",
+    "saturated_fat": "g",
+    "carbohydrate": "g",
+    "sugars": "g",
+    "fiber": "g",
+    "sodium": "g",
+    "potassium": "g",
+    "vitamin_c": "mg"
+  },
+  "provenance": {
+    "status": "curated_reference",
+    "verified": false,
+    "description": "Curated per-100 g reference values for produce, meat and seafood commonly sold in Coles, Woolworths and IGA, chosen to match published Australian Food Composition Database (AFCD Release 2) and USDA FoodData Central figures for the same commodity.",
+    "limitation": "These values were transcribed by hand and have NOT been reconciled row-by-row against an authoritative download. They are fit for a demo and for relative comparison between foods; they are not a verified nutrient source and must not be presented as AFCD data. Replacing this file with a parsed AFCD release is tracked in docs/ROADMAP.md.",
+    "generated_by": "scripts/build_au_food_reference.py"
+  },
+  "foods": [
+    {
+      "name": "Apple",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium apple",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 218.0,
+        "energy_kcal": 52.1,
+        "protein": 0.3,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 12.1,
+        "sugars": 11.6,
+        "fiber": 2.4,
+        "sodium": 0.002,
+        "potassium": 0.12,
+        "vitamin_c": 4.0
+      }
+    },
+    {
+      "name": "Pear",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium pear",
+        "grams": 165
+      },
+      "nutrients": {
+        "energy_kj": 233.0,
+        "energy_kcal": 55.7,
+        "protein": 0.4,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 12.6,
+        "sugars": 10.5,
+        "fiber": 3.1,
+        "sodium": 0.002,
+        "potassium": 0.13,
+        "vitamin_c": 4.0
+      }
+    },
+    {
+      "name": "Nashi",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 nashi",
+        "grams": 160
+      },
+      "nutrients": {
+        "energy_kj": 180.0,
+        "energy_kcal": 43.0,
+        "protein": 0.5,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 9.9,
+        "sugars": 9.0,
+        "fiber": 3.6,
+        "sodium": 0.0,
+        "potassium": 0.121,
+        "vitamin_c": 3.8
+      }
+    },
+    {
+      "name": "Quince",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 quince",
+        "grams": 120
+      },
+      "nutrients": {
+        "energy_kj": 238.0,
+        "energy_kcal": 56.9,
+        "protein": 0.4,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 12.5,
+        "sugars": 9.0,
+        "fiber": 1.9,
+        "sodium": 0.004,
+        "potassium": 0.197,
+        "vitamin_c": 15.0
+      }
+    },
+    {
+      "name": "Banana",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium banana",
+        "grams": 118
+      },
+      "nutrients": {
+        "energy_kj": 382.0,
+        "energy_kcal": 91.3,
+        "protein": 1.1,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 20.3,
+        "sugars": 15.6,
+        "fiber": 2.6,
+        "sodium": 0.001,
+        "potassium": 0.358,
+        "vitamin_c": 8.7
+      }
+    },
+    {
+      "name": "Orange",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium orange",
+        "grams": 140
+      },
+      "nutrients": {
+        "energy_kj": 197.0,
+        "energy_kcal": 47.1,
+        "protein": 0.9,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 10.1,
+        "sugars": 9.0,
+        "fiber": 2.4,
+        "sodium": 0.0,
+        "potassium": 0.181,
+        "vitamin_c": 53.2
+      }
+    },
+    {
+      "name": "Mandarin",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 mandarin",
+        "grams": 88
+      },
+      "nutrients": {
+        "energy_kj": 223.0,
+        "energy_kcal": 53.3,
+        "protein": 0.8,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 11.5,
+        "sugars": 9.1,
+        "fiber": 1.8,
+        "sodium": 0.002,
+        "potassium": 0.166,
+        "vitamin_c": 26.7
+      }
+    },
+    {
+      "name": "Lemon",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 lemon",
+        "grams": 84
+      },
+      "nutrients": {
+        "energy_kj": 121.0,
+        "energy_kcal": 28.9,
+        "protein": 1.1,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.4,
+        "sugars": 2.5,
+        "fiber": 2.8,
+        "sodium": 0.002,
+        "potassium": 0.138,
+        "vitamin_c": 53.0
+      }
+    },
+    {
+      "name": "Lime",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 lime",
+        "grams": 67
+      },
+      "nutrients": {
+        "energy_kj": 126.0,
+        "energy_kcal": 30.1,
+        "protein": 0.7,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 7.1,
+        "sugars": 1.7,
+        "fiber": 2.8,
+        "sodium": 0.002,
+        "potassium": 0.102,
+        "vitamin_c": 29.1
+      }
+    },
+    {
+      "name": "Grapefruit",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 grapefruit",
+        "grams": 123
+      },
+      "nutrients": {
+        "energy_kj": 176.0,
+        "energy_kcal": 42.1,
+        "protein": 0.8,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 8.4,
+        "sugars": 7.3,
+        "fiber": 1.6,
+        "sodium": 0.0,
+        "potassium": 0.135,
+        "vitamin_c": 31.2
+      }
+    },
+    {
+      "name": "Tangelo",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 tangelo",
+        "grams": 110
+      },
+      "nutrients": {
+        "energy_kj": 188.0,
+        "energy_kcal": 44.9,
+        "protein": 0.8,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 9.6,
+        "sugars": 8.0,
+        "fiber": 1.9,
+        "sodium": 0.001,
+        "potassium": 0.16,
+        "vitamin_c": 40.0
+      }
+    },
+    {
+      "name": "Grape",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup grapes",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 288.0,
+        "energy_kcal": 68.8,
+        "protein": 0.7,
+        "fat": 0.2,
+        "saturated_fat": 0.1,
+        "carbohydrate": 16.3,
+        "sugars": 15.5,
+        "fiber": 0.9,
+        "sodium": 0.002,
+        "potassium": 0.191,
+        "vitamin_c": 3.2
+      }
+    },
+    {
+      "name": "Strawberry",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "6 strawberries",
+        "grams": 90
+      },
+      "nutrients": {
+        "energy_kj": 136.0,
+        "energy_kcal": 32.5,
+        "protein": 0.7,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.7,
+        "sugars": 4.9,
+        "fiber": 2.0,
+        "sodium": 0.001,
+        "potassium": 0.153,
+        "vitamin_c": 58.8
+      }
+    },
+    {
+      "name": "Blueberry",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 punnet",
+        "grams": 125
+      },
+      "nutrients": {
+        "energy_kj": 240.0,
+        "energy_kcal": 57.4,
+        "protein": 0.7,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 12.1,
+        "sugars": 9.9,
+        "fiber": 2.4,
+        "sodium": 0.001,
+        "potassium": 0.077,
+        "vitamin_c": 9.7
+      }
+    },
+    {
+      "name": "Raspberry",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 punnet",
+        "grams": 125
+      },
+      "nutrients": {
+        "energy_kj": 220.0,
+        "energy_kcal": 52.6,
+        "protein": 1.2,
+        "fat": 0.7,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.4,
+        "sugars": 4.4,
+        "fiber": 6.5,
+        "sodium": 0.001,
+        "potassium": 0.151,
+        "vitamin_c": 26.2
+      }
+    },
+    {
+      "name": "Blackberry",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 punnet",
+        "grams": 125
+      },
+      "nutrients": {
+        "energy_kj": 180.0,
+        "energy_kcal": 43.0,
+        "protein": 1.4,
+        "fat": 0.5,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.9,
+        "sugars": 4.9,
+        "fiber": 5.3,
+        "sodium": 0.001,
+        "potassium": 0.162,
+        "vitamin_c": 21.0
+      }
+    },
+    {
+      "name": "Currant",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 cup",
+        "grams": 56
+      },
+      "nutrients": {
+        "energy_kj": 234.0,
+        "energy_kcal": 55.9,
+        "protein": 1.4,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 13.8,
+        "sugars": 7.4,
+        "fiber": 4.3,
+        "sodium": 0.001,
+        "potassium": 0.275,
+        "vitamin_c": 41.0
+      }
+    },
+    {
+      "name": "Cherry",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "10 cherries",
+        "grams": 80
+      },
+      "nutrients": {
+        "energy_kj": 263.0,
+        "energy_kcal": 62.9,
+        "protein": 1.1,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 13.9,
+        "sugars": 12.8,
+        "fiber": 2.1,
+        "sodium": 0.0,
+        "potassium": 0.222,
+        "vitamin_c": 7.0
+      }
+    },
+    {
+      "name": "Peach",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 peach",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 165.0,
+        "energy_kcal": 39.4,
+        "protein": 0.9,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 8.0,
+        "sugars": 8.4,
+        "fiber": 1.5,
+        "sodium": 0.0,
+        "potassium": 0.19,
+        "vitamin_c": 6.6
+      }
+    },
+    {
+      "name": "Nectarine",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 nectarine",
+        "grams": 140
+      },
+      "nutrients": {
+        "energy_kj": 180.0,
+        "energy_kcal": 43.0,
+        "protein": 1.1,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 8.9,
+        "sugars": 7.9,
+        "fiber": 1.7,
+        "sodium": 0.0,
+        "potassium": 0.201,
+        "vitamin_c": 5.4
+      }
+    },
+    {
+      "name": "Apricot",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 apricots",
+        "grams": 70
+      },
+      "nutrients": {
+        "energy_kj": 201.0,
+        "energy_kcal": 48.0,
+        "protein": 1.4,
+        "fat": 0.4,
+        "saturated_fat": 0.0,
+        "carbohydrate": 9.1,
+        "sugars": 9.2,
+        "fiber": 2.0,
+        "sodium": 0.001,
+        "potassium": 0.259,
+        "vitamin_c": 10.0
+      }
+    },
+    {
+      "name": "Plum",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 plum",
+        "grams": 66
+      },
+      "nutrients": {
+        "energy_kj": 192.0,
+        "energy_kcal": 45.9,
+        "protein": 0.7,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 10.0,
+        "sugars": 9.9,
+        "fiber": 1.4,
+        "sodium": 0.0,
+        "potassium": 0.157,
+        "vitamin_c": 9.5
+      }
+    },
+    {
+      "name": "Mango",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 mango",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 250.0,
+        "energy_kcal": 59.8,
+        "protein": 0.8,
+        "fat": 0.4,
+        "saturated_fat": 0.1,
+        "carbohydrate": 13.4,
+        "sugars": 13.7,
+        "fiber": 1.6,
+        "sodium": 0.001,
+        "potassium": 0.168,
+        "vitamin_c": 36.4
+      }
+    },
+    {
+      "name": "Pineapple",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 slice",
+        "grams": 84
+      },
+      "nutrients": {
+        "energy_kj": 209.0,
+        "energy_kcal": 50.0,
+        "protein": 0.5,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 11.8,
+        "sugars": 9.9,
+        "fiber": 1.4,
+        "sodium": 0.001,
+        "potassium": 0.109,
+        "vitamin_c": 47.8
+      }
+    },
+    {
+      "name": "Kiwifruit",
+      "aliases": [
+        "Kiwi"
+      ],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 kiwifruit",
+        "grams": 75
+      },
+      "nutrients": {
+        "energy_kj": 255.0,
+        "energy_kcal": 60.9,
+        "protein": 1.1,
+        "fat": 0.5,
+        "saturated_fat": 0.0,
+        "carbohydrate": 10.5,
+        "sugars": 9.0,
+        "fiber": 3.0,
+        "sodium": 0.003,
+        "potassium": 0.312,
+        "vitamin_c": 92.7
+      }
+    },
+    {
+      "name": "Papaya",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup diced",
+        "grams": 145
+      },
+      "nutrients": {
+        "energy_kj": 180.0,
+        "energy_kcal": 43.0,
+        "protein": 0.5,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 8.3,
+        "sugars": 7.8,
+        "fiber": 1.7,
+        "sodium": 0.008,
+        "potassium": 0.182,
+        "vitamin_c": 60.9
+      }
+    },
+    {
+      "name": "Passionfruit",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 passionfruit",
+        "grams": 18
+      },
+      "nutrients": {
+        "energy_kj": 406.0,
+        "energy_kcal": 97.0,
+        "protein": 2.2,
+        "fat": 0.7,
+        "saturated_fat": 0.1,
+        "carbohydrate": 8.0,
+        "sugars": 6.7,
+        "fiber": 10.4,
+        "sodium": 0.028,
+        "potassium": 0.348,
+        "vitamin_c": 30.0
+      }
+    },
+    {
+      "name": "Rockmelon",
+      "aliases": [
+        "Cantaloupe",
+        "Muskmelon"
+      ],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 wedge",
+        "grams": 160
+      },
+      "nutrients": {
+        "energy_kj": 142.0,
+        "energy_kcal": 33.9,
+        "protein": 0.8,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 7.0,
+        "sugars": 7.9,
+        "fiber": 0.9,
+        "sodium": 0.016,
+        "potassium": 0.267,
+        "vitamin_c": 36.7
+      }
+    },
+    {
+      "name": "Honeydew melon",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 wedge",
+        "grams": 160
+      },
+      "nutrients": {
+        "energy_kj": 151.0,
+        "energy_kcal": 36.1,
+        "protein": 0.5,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 8.4,
+        "sugars": 8.1,
+        "fiber": 0.8,
+        "sodium": 0.018,
+        "potassium": 0.228,
+        "vitamin_c": 18.0
+      }
+    },
+    {
+      "name": "Watermelon",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 wedge",
+        "grams": 280
+      },
+      "nutrients": {
+        "energy_kj": 127.0,
+        "energy_kcal": 30.4,
+        "protein": 0.6,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 6.8,
+        "sugars": 6.2,
+        "fiber": 0.4,
+        "sodium": 0.001,
+        "potassium": 0.112,
+        "vitamin_c": 8.1
+      }
+    },
+    {
+      "name": "Pomegranate",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 pomegranate",
+        "grams": 87
+      },
+      "nutrients": {
+        "energy_kj": 346.0,
+        "energy_kcal": 82.7,
+        "protein": 1.7,
+        "fat": 1.2,
+        "saturated_fat": 0.1,
+        "carbohydrate": 14.7,
+        "sugars": 13.7,
+        "fiber": 4.0,
+        "sodium": 0.003,
+        "potassium": 0.236,
+        "vitamin_c": 10.2
+      }
+    },
+    {
+      "name": "Fig",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 figs",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 310.0,
+        "energy_kcal": 74.1,
+        "protein": 0.8,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 16.3,
+        "sugars": 16.3,
+        "fiber": 2.9,
+        "sodium": 0.001,
+        "potassium": 0.232,
+        "vitamin_c": 2.0
+      }
+    },
+    {
+      "name": "Date",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "3 dates",
+        "grams": 72
+      },
+      "nutrients": {
+        "energy_kj": 1178.0,
+        "energy_kcal": 281.5,
+        "protein": 2.5,
+        "fat": 0.4,
+        "saturated_fat": 0.0,
+        "carbohydrate": 66.5,
+        "sugars": 63.4,
+        "fiber": 6.7,
+        "sodium": 0.002,
+        "potassium": 0.696,
+        "vitamin_c": 0.4
+      }
+    },
+    {
+      "name": "Lychee",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "8 lychees",
+        "grams": 80
+      },
+      "nutrients": {
+        "energy_kj": 276.0,
+        "energy_kcal": 66.0,
+        "protein": 0.8,
+        "fat": 0.4,
+        "saturated_fat": 0.1,
+        "carbohydrate": 15.2,
+        "sugars": 15.2,
+        "fiber": 1.3,
+        "sodium": 0.001,
+        "potassium": 0.171,
+        "vitamin_c": 71.5
+      }
+    },
+    {
+      "name": "Persimmon",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 persimmon",
+        "grams": 168
+      },
+      "nutrients": {
+        "energy_kj": 293.0,
+        "energy_kcal": 70.0,
+        "protein": 0.6,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 16.8,
+        "sugars": 12.5,
+        "fiber": 3.6,
+        "sodium": 0.001,
+        "potassium": 0.161,
+        "vitamin_c": 7.5
+      }
+    },
+    {
+      "name": "Dragon fruit",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 fruit",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 226.0,
+        "energy_kcal": 54.0,
+        "protein": 1.1,
+        "fat": 0.4,
+        "saturated_fat": 0.0,
+        "carbohydrate": 11.0,
+        "sugars": 8.0,
+        "fiber": 3.0,
+        "sodium": 0.0,
+        "potassium": 0.272,
+        "vitamin_c": 3.0
+      }
+    },
+    {
+      "name": "Guava",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 guava",
+        "grams": 55
+      },
+      "nutrients": {
+        "energy_kj": 285.0,
+        "energy_kcal": 68.1,
+        "protein": 2.6,
+        "fat": 1.0,
+        "saturated_fat": 0.3,
+        "carbohydrate": 8.9,
+        "sugars": 9.0,
+        "fiber": 5.4,
+        "sodium": 0.002,
+        "potassium": 0.417,
+        "vitamin_c": 228.3
+      }
+    },
+    {
+      "name": "Tamarillo",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 tamarillo",
+        "grams": 60
+      },
+      "nutrients": {
+        "energy_kj": 133.0,
+        "energy_kcal": 31.8,
+        "protein": 2.0,
+        "fat": 0.6,
+        "saturated_fat": 0.1,
+        "carbohydrate": 4.3,
+        "sugars": 4.0,
+        "fiber": 3.3,
+        "sodium": 0.003,
+        "potassium": 0.321,
+        "vitamin_c": 25.0
+      }
+    },
+    {
+      "name": "Feijoa",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 feijoas",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 231.0,
+        "energy_kcal": 55.2,
+        "protein": 0.7,
+        "fat": 0.4,
+        "saturated_fat": 0.1,
+        "carbohydrate": 10.6,
+        "sugars": 8.2,
+        "fiber": 6.4,
+        "sodium": 0.003,
+        "potassium": 0.172,
+        "vitamin_c": 32.9
+      }
+    },
+    {
+      "name": "Starfruit",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 starfruit",
+        "grams": 91
+      },
+      "nutrients": {
+        "energy_kj": 128.0,
+        "energy_kcal": 30.6,
+        "protein": 1.0,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.0,
+        "sugars": 3.9,
+        "fiber": 2.8,
+        "sodium": 0.002,
+        "potassium": 0.133,
+        "vitamin_c": 34.4
+      }
+    },
+    {
+      "name": "Avocado",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 avocado",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 669.0,
+        "energy_kcal": 159.9,
+        "protein": 2.0,
+        "fat": 14.7,
+        "saturated_fat": 2.1,
+        "carbohydrate": 1.2,
+        "sugars": 0.7,
+        "fiber": 6.7,
+        "sodium": 0.007,
+        "potassium": 0.485,
+        "vitamin_c": 10.0
+      }
+    },
+    {
+      "name": "Custard apple",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 fruit",
+        "grams": 120
+      },
+      "nutrients": {
+        "energy_kj": 409.0,
+        "energy_kcal": 97.8,
+        "protein": 2.1,
+        "fat": 0.6,
+        "saturated_fat": 0.2,
+        "carbohydrate": 20.0,
+        "sugars": 16.0,
+        "fiber": 4.4,
+        "sodium": 0.004,
+        "potassium": 0.382,
+        "vitamin_c": 19.2
+      }
+    },
+    {
+      "name": "Coconut",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/4 cup shredded",
+        "grams": 20
+      },
+      "nutrients": {
+        "energy_kj": 1480.0,
+        "energy_kcal": 353.7,
+        "protein": 3.3,
+        "fat": 33.5,
+        "saturated_fat": 29.7,
+        "carbohydrate": 6.2,
+        "sugars": 6.2,
+        "fiber": 9.0,
+        "sodium": 0.02,
+        "potassium": 0.356,
+        "vitamin_c": 3.3
+      }
+    },
+    {
+      "name": "Rhubarb",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup diced",
+        "grams": 122
+      },
+      "nutrients": {
+        "energy_kj": 88.0,
+        "energy_kcal": 21.0,
+        "protein": 0.9,
+        "fat": 0.2,
+        "saturated_fat": 0.1,
+        "carbohydrate": 2.7,
+        "sugars": 1.1,
+        "fiber": 1.8,
+        "sodium": 0.004,
+        "potassium": 0.288,
+        "vitamin_c": 8.0
+      }
+    },
+    {
+      "name": "Jackfruit",
+      "aliases": [],
+      "category": "fruit",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup pieces",
+        "grams": 165
+      },
+      "nutrients": {
+        "energy_kj": 397.0,
+        "energy_kcal": 94.9,
+        "protein": 1.7,
+        "fat": 0.6,
+        "saturated_fat": 0.2,
+        "carbohydrate": 21.0,
+        "sugars": 19.1,
+        "fiber": 1.5,
+        "sodium": 0.002,
+        "potassium": 0.448,
+        "vitamin_c": 13.7
+      }
+    },
+    {
+      "name": "Potato",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium potato",
+        "grams": 170
+      },
+      "nutrients": {
+        "energy_kj": 322.0,
+        "energy_kcal": 77.0,
+        "protein": 2.0,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 15.4,
+        "sugars": 0.8,
+        "fiber": 2.2,
+        "sodium": 0.006,
+        "potassium": 0.421,
+        "vitamin_c": 9.1
+      }
+    },
+    {
+      "name": "Sweet potato",
+      "aliases": [
+        "Kumara",
+        "Yam"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium",
+        "grams": 130
+      },
+      "nutrients": {
+        "energy_kj": 359.0,
+        "energy_kcal": 85.8,
+        "protein": 1.6,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 17.6,
+        "sugars": 4.2,
+        "fiber": 3.0,
+        "sodium": 0.055,
+        "potassium": 0.337,
+        "vitamin_c": 2.4
+      }
+    },
+    {
+      "name": "Carrot",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium carrot",
+        "grams": 61
+      },
+      "nutrients": {
+        "energy_kj": 172.0,
+        "energy_kcal": 41.1,
+        "protein": 0.9,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 7.0,
+        "sugars": 4.7,
+        "fiber": 2.8,
+        "sodium": 0.069,
+        "potassium": 0.32,
+        "vitamin_c": 5.9
+      }
+    },
+    {
+      "name": "Onion",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium onion",
+        "grams": 110
+      },
+      "nutrients": {
+        "energy_kj": 167.0,
+        "energy_kcal": 39.9,
+        "protein": 1.1,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 8.1,
+        "sugars": 4.2,
+        "fiber": 1.7,
+        "sodium": 0.004,
+        "potassium": 0.146,
+        "vitamin_c": 7.4
+      }
+    },
+    {
+      "name": "Spring onion",
+      "aliases": [
+        "Scallion",
+        "Green onion",
+        "Shallot"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 stalks",
+        "grams": 30
+      },
+      "nutrients": {
+        "energy_kj": 134.0,
+        "energy_kcal": 32.0,
+        "protein": 1.8,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.5,
+        "sugars": 2.3,
+        "fiber": 2.6,
+        "sodium": 0.016,
+        "potassium": 0.276,
+        "vitamin_c": 18.8
+      }
+    },
+    {
+      "name": "Leek",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 leek",
+        "grams": 89
+      },
+      "nutrients": {
+        "energy_kj": 255.0,
+        "energy_kcal": 60.9,
+        "protein": 1.5,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 12.4,
+        "sugars": 3.9,
+        "fiber": 1.8,
+        "sodium": 0.02,
+        "potassium": 0.18,
+        "vitamin_c": 12.0
+      }
+    },
+    {
+      "name": "Garlic",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 cloves",
+        "grams": 6
+      },
+      "nutrients": {
+        "energy_kj": 623.0,
+        "energy_kcal": 148.9,
+        "protein": 6.4,
+        "fat": 0.5,
+        "saturated_fat": 0.1,
+        "carbohydrate": 27.5,
+        "sugars": 1.0,
+        "fiber": 2.1,
+        "sodium": 0.017,
+        "potassium": 0.401,
+        "vitamin_c": 31.2
+      }
+    },
+    {
+      "name": "Ginger",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 tsp grated",
+        "grams": 2
+      },
+      "nutrients": {
+        "energy_kj": 335.0,
+        "energy_kcal": 80.1,
+        "protein": 1.8,
+        "fat": 0.8,
+        "saturated_fat": 0.2,
+        "carbohydrate": 15.8,
+        "sugars": 1.7,
+        "fiber": 2.0,
+        "sodium": 0.013,
+        "potassium": 0.415,
+        "vitamin_c": 5.0
+      }
+    },
+    {
+      "name": "Tomato",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 medium tomato",
+        "grams": 123
+      },
+      "nutrients": {
+        "energy_kj": 75.0,
+        "energy_kcal": 17.9,
+        "protein": 0.9,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 2.7,
+        "sugars": 2.6,
+        "fiber": 1.2,
+        "sodium": 0.005,
+        "potassium": 0.237,
+        "vitamin_c": 13.7
+      }
+    },
+    {
+      "name": "Capsicum",
+      "aliases": [
+        "Bell pepper",
+        "Paprika pepper",
+        "Sweet pepper"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 capsicum",
+        "grams": 75
+      },
+      "nutrients": {
+        "energy_kj": 108.0,
+        "energy_kcal": 25.8,
+        "protein": 1.0,
+        "fat": 0.3,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.6,
+        "sugars": 4.2,
+        "fiber": 2.1,
+        "sodium": 0.004,
+        "potassium": 0.211,
+        "vitamin_c": 127.7
+      }
+    },
+    {
+      "name": "Chilli",
+      "aliases": [
+        "Chili pepper",
+        "Jalapeno",
+        "Chili",
+        "Chile pepper"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 chilli",
+        "grams": 15
+      },
+      "nutrients": {
+        "energy_kj": 167.0,
+        "energy_kcal": 39.9,
+        "protein": 1.9,
+        "fat": 0.4,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.3,
+        "sugars": 5.3,
+        "fiber": 1.5,
+        "sodium": 0.009,
+        "potassium": 0.322,
+        "vitamin_c": 143.7
+      }
+    },
+    {
+      "name": "Cucumber",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/3 cucumber",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 65.0,
+        "energy_kcal": 15.5,
+        "protein": 0.7,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.9,
+        "sugars": 1.7,
+        "fiber": 0.5,
+        "sodium": 0.002,
+        "potassium": 0.147,
+        "vitamin_c": 2.8
+      }
+    },
+    {
+      "name": "Zucchini",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 zucchini",
+        "grams": 196
+      },
+      "nutrients": {
+        "energy_kj": 71.0,
+        "energy_kcal": 17.0,
+        "protein": 1.2,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 2.1,
+        "sugars": 2.5,
+        "fiber": 1.0,
+        "sodium": 0.008,
+        "potassium": 0.261,
+        "vitamin_c": 17.9
+      }
+    },
+    {
+      "name": "Eggplant",
+      "aliases": [
+        "Aubergine"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 eggplant",
+        "grams": 200
+      },
+      "nutrients": {
+        "energy_kj": 104.0,
+        "energy_kcal": 24.9,
+        "protein": 1.0,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.9,
+        "sugars": 3.5,
+        "fiber": 3.0,
+        "sodium": 0.002,
+        "potassium": 0.229,
+        "vitamin_c": 2.2
+      }
+    },
+    {
+      "name": "Pumpkin",
+      "aliases": [
+        "Squash",
+        "Acorn squash",
+        "Spaghetti squash",
+        "Winter squash"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup diced",
+        "grams": 116
+      },
+      "nutrients": {
+        "energy_kj": 109.0,
+        "energy_kcal": 26.1,
+        "protein": 1.0,
+        "fat": 0.1,
+        "saturated_fat": 0.1,
+        "carbohydrate": 5.5,
+        "sugars": 2.8,
+        "fiber": 0.5,
+        "sodium": 0.001,
+        "potassium": 0.34,
+        "vitamin_c": 9.0
+      }
+    },
+    {
+      "name": "Butternut pumpkin",
+      "aliases": [
+        "Butternut squash"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup diced",
+        "grams": 140
+      },
+      "nutrients": {
+        "energy_kj": 188.0,
+        "energy_kcal": 44.9,
+        "protein": 1.0,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 10.5,
+        "sugars": 2.2,
+        "fiber": 2.0,
+        "sodium": 0.004,
+        "potassium": 0.352,
+        "vitamin_c": 21.0
+      }
+    },
+    {
+      "name": "Broccoli",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup florets",
+        "grams": 91
+      },
+      "nutrients": {
+        "energy_kj": 141.0,
+        "energy_kcal": 33.7,
+        "protein": 2.8,
+        "fat": 0.4,
+        "saturated_fat": 0.1,
+        "carbohydrate": 4.0,
+        "sugars": 1.7,
+        "fiber": 2.6,
+        "sodium": 0.033,
+        "potassium": 0.316,
+        "vitamin_c": 89.2
+      }
+    },
+    {
+      "name": "Cauliflower",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup florets",
+        "grams": 107
+      },
+      "nutrients": {
+        "energy_kj": 104.0,
+        "energy_kcal": 24.9,
+        "protein": 1.9,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 3.0,
+        "sugars": 1.9,
+        "fiber": 2.0,
+        "sodium": 0.03,
+        "potassium": 0.299,
+        "vitamin_c": 48.2
+      }
+    },
+    {
+      "name": "Cabbage",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup shredded",
+        "grams": 89
+      },
+      "nutrients": {
+        "energy_kj": 105.0,
+        "energy_kcal": 25.1,
+        "protein": 1.3,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.0,
+        "sugars": 3.2,
+        "fiber": 2.5,
+        "sodium": 0.018,
+        "potassium": 0.17,
+        "vitamin_c": 36.6
+      }
+    },
+    {
+      "name": "Brussels sprout",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "5 sprouts",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 180.0,
+        "energy_kcal": 43.0,
+        "protein": 3.4,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 5.2,
+        "sugars": 2.2,
+        "fiber": 3.8,
+        "sodium": 0.025,
+        "potassium": 0.389,
+        "vitamin_c": 85.0
+      }
+    },
+    {
+      "name": "Kale",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup chopped",
+        "grams": 67
+      },
+      "nutrients": {
+        "energy_kj": 209.0,
+        "energy_kcal": 50.0,
+        "protein": 4.3,
+        "fat": 0.9,
+        "saturated_fat": 0.1,
+        "carbohydrate": 4.4,
+        "sugars": 0.8,
+        "fiber": 4.1,
+        "sodium": 0.053,
+        "potassium": 0.348,
+        "vitamin_c": 120.0
+      }
+    },
+    {
+      "name": "Spinach",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 cups raw",
+        "grams": 60
+      },
+      "nutrients": {
+        "energy_kj": 97.0,
+        "energy_kcal": 23.2,
+        "protein": 2.9,
+        "fat": 0.4,
+        "saturated_fat": 0.1,
+        "carbohydrate": 1.4,
+        "sugars": 0.4,
+        "fiber": 2.2,
+        "sodium": 0.079,
+        "potassium": 0.558,
+        "vitamin_c": 28.1
+      }
+    },
+    {
+      "name": "Silverbeet",
+      "aliases": [
+        "Swiss chard",
+        "Chard"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup chopped",
+        "grams": 36
+      },
+      "nutrients": {
+        "energy_kj": 79.0,
+        "energy_kcal": 18.9,
+        "protein": 1.8,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 2.1,
+        "sugars": 1.1,
+        "fiber": 1.6,
+        "sodium": 0.213,
+        "potassium": 0.379,
+        "vitamin_c": 30.0
+      }
+    },
+    {
+      "name": "Lettuce",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 cups leaves",
+        "grams": 72
+      },
+      "nutrients": {
+        "energy_kj": 62.0,
+        "energy_kcal": 14.8,
+        "protein": 1.4,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.4,
+        "sugars": 0.8,
+        "fiber": 1.3,
+        "sodium": 0.028,
+        "potassium": 0.194,
+        "vitamin_c": 9.2
+      }
+    },
+    {
+      "name": "Witlof",
+      "aliases": [
+        "Endive",
+        "Chicory",
+        "Belgian endive"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 head",
+        "grams": 53
+      },
+      "nutrients": {
+        "energy_kj": 71.0,
+        "energy_kcal": 17.0,
+        "protein": 0.9,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.0,
+        "sugars": 0.5,
+        "fiber": 3.1,
+        "sodium": 0.002,
+        "potassium": 0.211,
+        "vitamin_c": 2.8
+      }
+    },
+    {
+      "name": "Bok choy",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup chopped",
+        "grams": 70
+      },
+      "nutrients": {
+        "energy_kj": 54.0,
+        "energy_kcal": 12.9,
+        "protein": 1.5,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.2,
+        "sugars": 1.2,
+        "fiber": 1.0,
+        "sodium": 0.065,
+        "potassium": 0.252,
+        "vitamin_c": 45.0
+      }
+    },
+    {
+      "name": "Celery",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 sticks",
+        "grams": 80
+      },
+      "nutrients": {
+        "energy_kj": 59.0,
+        "energy_kcal": 14.1,
+        "protein": 0.7,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.4,
+        "sugars": 1.3,
+        "fiber": 1.6,
+        "sodium": 0.08,
+        "potassium": 0.26,
+        "vitamin_c": 3.1
+      }
+    },
+    {
+      "name": "Asparagus",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "6 spears",
+        "grams": 90
+      },
+      "nutrients": {
+        "energy_kj": 85.0,
+        "energy_kcal": 20.3,
+        "protein": 2.2,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.8,
+        "sugars": 1.9,
+        "fiber": 2.1,
+        "sodium": 0.002,
+        "potassium": 0.202,
+        "vitamin_c": 5.6
+      }
+    },
+    {
+      "name": "Green bean",
+      "aliases": [
+        "String bean",
+        "Runner bean",
+        "French bean"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 131.0,
+        "energy_kcal": 31.3,
+        "protein": 1.8,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.9,
+        "sugars": 3.3,
+        "fiber": 2.7,
+        "sodium": 0.006,
+        "potassium": 0.211,
+        "vitamin_c": 12.2
+      }
+    },
+    {
+      "name": "Pea",
+      "aliases": [
+        "Peas",
+        "Garden pea"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 cup",
+        "grams": 80
+      },
+      "nutrients": {
+        "energy_kj": 339.0,
+        "energy_kcal": 81.0,
+        "protein": 5.4,
+        "fat": 0.4,
+        "saturated_fat": 0.1,
+        "carbohydrate": 10.0,
+        "sugars": 5.7,
+        "fiber": 5.7,
+        "sodium": 0.005,
+        "potassium": 0.244,
+        "vitamin_c": 40.0
+      }
+    },
+    {
+      "name": "Snow pea",
+      "aliases": [
+        "Sugar snap pea",
+        "Mangetout"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup",
+        "grams": 63
+      },
+      "nutrients": {
+        "energy_kj": 176.0,
+        "energy_kcal": 42.1,
+        "protein": 2.8,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.1,
+        "sugars": 4.0,
+        "fiber": 2.6,
+        "sodium": 0.004,
+        "potassium": 0.2,
+        "vitamin_c": 60.0
+      }
+    },
+    {
+      "name": "Bean sprout",
+      "aliases": [
+        "Sprouts",
+        "Mung bean sprouts"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup",
+        "grams": 104
+      },
+      "nutrients": {
+        "energy_kj": 130.0,
+        "energy_kcal": 31.1,
+        "protein": 3.0,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.1,
+        "sugars": 4.1,
+        "fiber": 1.8,
+        "sodium": 0.006,
+        "potassium": 0.149,
+        "vitamin_c": 13.2
+      }
+    },
+    {
+      "name": "Corn",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cob",
+        "grams": 90
+      },
+      "nutrients": {
+        "energy_kj": 362.0,
+        "energy_kcal": 86.5,
+        "protein": 3.3,
+        "fat": 1.4,
+        "saturated_fat": 0.2,
+        "carbohydrate": 16.4,
+        "sugars": 6.3,
+        "fiber": 2.7,
+        "sodium": 0.015,
+        "potassium": 0.27,
+        "vitamin_c": 6.8
+      }
+    },
+    {
+      "name": "Beetroot",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 beetroot",
+        "grams": 82
+      },
+      "nutrients": {
+        "energy_kj": 180.0,
+        "energy_kcal": 43.0,
+        "protein": 1.6,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 9.6,
+        "sugars": 6.8,
+        "fiber": 2.8,
+        "sodium": 0.078,
+        "potassium": 0.325,
+        "vitamin_c": 4.9
+      }
+    },
+    {
+      "name": "Radish",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "5 radishes",
+        "grams": 45
+      },
+      "nutrients": {
+        "energy_kj": 67.0,
+        "energy_kcal": 16.0,
+        "protein": 0.7,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.8,
+        "sugars": 1.9,
+        "fiber": 1.6,
+        "sodium": 0.039,
+        "potassium": 0.233,
+        "vitamin_c": 14.8
+      }
+    },
+    {
+      "name": "Turnip",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 turnip",
+        "grams": 122
+      },
+      "nutrients": {
+        "energy_kj": 117.0,
+        "energy_kcal": 28.0,
+        "protein": 0.9,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.6,
+        "sugars": 3.8,
+        "fiber": 1.8,
+        "sodium": 0.067,
+        "potassium": 0.191,
+        "vitamin_c": 21.0
+      }
+    },
+    {
+      "name": "Swede",
+      "aliases": [
+        "Rutabaga"
+      ],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup diced",
+        "grams": 140
+      },
+      "nutrients": {
+        "energy_kj": 155.0,
+        "energy_kcal": 37.0,
+        "protein": 1.1,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 6.3,
+        "sugars": 4.5,
+        "fiber": 2.3,
+        "sodium": 0.012,
+        "potassium": 0.305,
+        "vitamin_c": 25.0
+      }
+    },
+    {
+      "name": "Parsnip",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 parsnip",
+        "grams": 133
+      },
+      "nutrients": {
+        "energy_kj": 314.0,
+        "energy_kcal": 75.0,
+        "protein": 1.2,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 13.1,
+        "sugars": 4.8,
+        "fiber": 4.9,
+        "sodium": 0.01,
+        "potassium": 0.375,
+        "vitamin_c": 17.0
+      }
+    },
+    {
+      "name": "Kohlrabi",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup",
+        "grams": 135
+      },
+      "nutrients": {
+        "energy_kj": 113.0,
+        "energy_kcal": 27.0,
+        "protein": 1.7,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.0,
+        "sugars": 2.6,
+        "fiber": 3.6,
+        "sodium": 0.02,
+        "potassium": 0.35,
+        "vitamin_c": 62.0
+      }
+    },
+    {
+      "name": "Mushroom",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "4 mushrooms",
+        "grams": 84
+      },
+      "nutrients": {
+        "energy_kj": 92.0,
+        "energy_kcal": 22.0,
+        "protein": 3.1,
+        "fat": 0.3,
+        "saturated_fat": 0.1,
+        "carbohydrate": 1.1,
+        "sugars": 1.2,
+        "fiber": 1.0,
+        "sodium": 0.005,
+        "potassium": 0.318,
+        "vitamin_c": 2.1
+      }
+    },
+    {
+      "name": "Artichoke",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 artichoke",
+        "grams": 128
+      },
+      "nutrients": {
+        "energy_kj": 197.0,
+        "energy_kcal": 47.1,
+        "protein": 3.3,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.1,
+        "sugars": 1.0,
+        "fiber": 5.4,
+        "sodium": 0.094,
+        "potassium": 0.37,
+        "vitamin_c": 11.7
+      }
+    },
+    {
+      "name": "Okra",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 138.0,
+        "energy_kcal": 33.0,
+        "protein": 1.9,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 4.3,
+        "sugars": 1.5,
+        "fiber": 3.2,
+        "sodium": 0.007,
+        "potassium": 0.299,
+        "vitamin_c": 23.0
+      }
+    },
+    {
+      "name": "Fennel",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 bulb",
+        "grams": 116
+      },
+      "nutrients": {
+        "energy_kj": 130.0,
+        "energy_kcal": 31.1,
+        "protein": 1.2,
+        "fat": 0.2,
+        "saturated_fat": 0.0,
+        "carbohydrate": 5.0,
+        "sugars": 3.9,
+        "fiber": 3.1,
+        "sodium": 0.052,
+        "potassium": 0.414,
+        "vitamin_c": 12.0
+      }
+    },
+    {
+      "name": "Soybeans",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [
+        "soy"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/2 cup",
+        "grams": 75
+      },
+      "nutrients": {
+        "energy_kj": 724.0,
+        "energy_kcal": 173.0,
+        "protein": 16.6,
+        "fat": 9.0,
+        "saturated_fat": 1.3,
+        "carbohydrate": 9.6,
+        "sugars": 3.0,
+        "fiber": 6.0,
+        "sodium": 0.015,
+        "potassium": 0.62,
+        "vitamin_c": 29.0
+      }
+    },
+    {
+      "name": "Cardoon",
+      "aliases": [],
+      "category": "vegetable",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 cup",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 71.0,
+        "energy_kcal": 17.0,
+        "protein": 0.7,
+        "fat": 0.1,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.2,
+        "sugars": 1.0,
+        "fiber": 1.6,
+        "sodium": 0.17,
+        "potassium": 0.4,
+        "vitamin_c": 2.0
+      }
+    },
+    {
+      "name": "Basil",
+      "aliases": [],
+      "category": "herb",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/4 cup leaves",
+        "grams": 6
+      },
+      "nutrients": {
+        "energy_kj": 94.0,
+        "energy_kcal": 22.5,
+        "protein": 3.2,
+        "fat": 0.6,
+        "saturated_fat": 0.0,
+        "carbohydrate": 1.1,
+        "sugars": 0.3,
+        "fiber": 1.6,
+        "sodium": 0.004,
+        "potassium": 0.295,
+        "vitamin_c": 18.0
+      }
+    },
+    {
+      "name": "Parsley",
+      "aliases": [],
+      "category": "herb",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/4 cup chopped",
+        "grams": 15
+      },
+      "nutrients": {
+        "energy_kj": 150.0,
+        "energy_kcal": 35.9,
+        "protein": 3.0,
+        "fat": 0.8,
+        "saturated_fat": 0.1,
+        "carbohydrate": 3.0,
+        "sugars": 0.9,
+        "fiber": 3.3,
+        "sodium": 0.056,
+        "potassium": 0.554,
+        "vitamin_c": 133.0
+      }
+    },
+    {
+      "name": "Coriander",
+      "aliases": [
+        "Cilantro"
+      ],
+      "category": "herb",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1/4 cup chopped",
+        "grams": 4
+      },
+      "nutrients": {
+        "energy_kj": 95.0,
+        "energy_kcal": 22.7,
+        "protein": 2.1,
+        "fat": 0.5,
+        "saturated_fat": 0.0,
+        "carbohydrate": 0.9,
+        "sugars": 0.9,
+        "fiber": 2.8,
+        "sodium": 0.046,
+        "potassium": 0.521,
+        "vitamin_c": 27.0
+      }
+    },
+    {
+      "name": "Mint",
+      "aliases": [],
+      "category": "herb",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 tbsp leaves",
+        "grams": 6
+      },
+      "nutrients": {
+        "energy_kj": 187.0,
+        "energy_kcal": 44.7,
+        "protein": 3.8,
+        "fat": 0.9,
+        "saturated_fat": 0.2,
+        "carbohydrate": 6.9,
+        "sugars": 0.0,
+        "fiber": 8.0,
+        "sodium": 0.031,
+        "potassium": 0.569,
+        "vitamin_c": 31.8
+      }
+    },
+    {
+      "name": "Dill",
+      "aliases": [],
+      "category": "herb",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 tbsp",
+        "grams": 1
+      },
+      "nutrients": {
+        "energy_kj": 183.0,
+        "energy_kcal": 43.7,
+        "protein": 3.5,
+        "fat": 1.1,
+        "saturated_fat": 0.1,
+        "carbohydrate": 2.1,
+        "sugars": 0.0,
+        "fiber": 2.1,
+        "sodium": 0.061,
+        "potassium": 0.738,
+        "vitamin_c": 85.0
+      }
+    },
+    {
+      "name": "Almond",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "tree_nut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "20 almonds",
+        "grams": 25
+      },
+      "nutrients": {
+        "energy_kj": 2423.0,
+        "energy_kcal": 579.1,
+        "protein": 21.2,
+        "fat": 49.9,
+        "saturated_fat": 3.8,
+        "carbohydrate": 9.0,
+        "sugars": 4.4,
+        "fiber": 12.5,
+        "sodium": 0.001,
+        "potassium": 0.733,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Macadamia",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "tree_nut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "10 nuts",
+        "grams": 20
+      },
+      "nutrients": {
+        "energy_kj": 3004.0,
+        "energy_kcal": 718.0,
+        "protein": 7.9,
+        "fat": 75.8,
+        "saturated_fat": 12.1,
+        "carbohydrate": 5.2,
+        "sugars": 4.6,
+        "fiber": 8.6,
+        "sodium": 0.005,
+        "potassium": 0.368,
+        "vitamin_c": 1.2
+      }
+    },
+    {
+      "name": "Walnut",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "tree_nut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "7 halves",
+        "grams": 25
+      },
+      "nutrients": {
+        "energy_kj": 2738.0,
+        "energy_kcal": 654.4,
+        "protein": 15.2,
+        "fat": 65.2,
+        "saturated_fat": 6.1,
+        "carbohydrate": 7.0,
+        "sugars": 2.6,
+        "fiber": 6.7,
+        "sodium": 0.002,
+        "potassium": 0.441,
+        "vitamin_c": 1.3
+      }
+    },
+    {
+      "name": "Cashew",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "tree_nut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "15 cashews",
+        "grams": 25
+      },
+      "nutrients": {
+        "energy_kj": 2314.0,
+        "energy_kcal": 553.1,
+        "protein": 18.2,
+        "fat": 43.9,
+        "saturated_fat": 7.8,
+        "carbohydrate": 30.2,
+        "sugars": 5.9,
+        "fiber": 3.3,
+        "sodium": 0.012,
+        "potassium": 0.66,
+        "vitamin_c": 0.5
+      }
+    },
+    {
+      "name": "Pistachio",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "tree_nut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "30 nuts",
+        "grams": 25
+      },
+      "nutrients": {
+        "energy_kj": 2351.0,
+        "energy_kcal": 561.9,
+        "protein": 20.2,
+        "fat": 45.3,
+        "saturated_fat": 5.6,
+        "carbohydrate": 27.2,
+        "sugars": 7.7,
+        "fiber": 10.6,
+        "sodium": 0.001,
+        "potassium": 1.025,
+        "vitamin_c": 5.6
+      }
+    },
+    {
+      "name": "Hazelnut",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "tree_nut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "20 nuts",
+        "grams": 25
+      },
+      "nutrients": {
+        "energy_kj": 2629.0,
+        "energy_kcal": 628.3,
+        "protein": 15.0,
+        "fat": 60.8,
+        "saturated_fat": 4.5,
+        "carbohydrate": 16.7,
+        "sugars": 4.3,
+        "fiber": 9.7,
+        "sodium": 0.0,
+        "potassium": 0.68,
+        "vitamin_c": 6.3
+      }
+    },
+    {
+      "name": "Peanut",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "peanut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "30 peanuts",
+        "grams": 30
+      },
+      "nutrients": {
+        "energy_kj": 2374.0,
+        "energy_kcal": 567.4,
+        "protein": 25.8,
+        "fat": 49.2,
+        "saturated_fat": 6.3,
+        "carbohydrate": 16.1,
+        "sugars": 4.7,
+        "fiber": 8.5,
+        "sodium": 0.018,
+        "potassium": 0.705,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Peanut butter",
+      "aliases": [],
+      "category": "nut",
+      "food_type": "fresh",
+      "allergens": [
+        "peanut"
+      ],
+      "diet_tags": [
+        "vegan",
+        "vegetarian",
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 tbsp",
+        "grams": 20
+      },
+      "nutrients": {
+        "energy_kj": 2462.0,
+        "energy_kcal": 588.4,
+        "protein": 25.1,
+        "fat": 50.4,
+        "saturated_fat": 10.3,
+        "carbohydrate": 20.0,
+        "sugars": 9.2,
+        "fiber": 6.0,
+        "sodium": 0.431,
+        "potassium": 0.649,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Beef mince (regular)",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 1016.0,
+        "energy_kcal": 242.8,
+        "protein": 18.6,
+        "fat": 18.0,
+        "saturated_fat": 7.5,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.066,
+        "potassium": 0.27,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Beef mince (lean)",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 598.0,
+        "energy_kcal": 142.9,
+        "protein": 21.4,
+        "fat": 6.2,
+        "saturated_fat": 2.7,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.068,
+        "potassium": 0.318,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Beef rump steak",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 steak",
+        "grams": 200
+      },
+      "nutrients": {
+        "energy_kj": 571.0,
+        "energy_kcal": 136.5,
+        "protein": 22.4,
+        "fat": 5.0,
+        "saturated_fat": 2.1,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.052,
+        "potassium": 0.35,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Beef scotch fillet",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 steak",
+        "grams": 250
+      },
+      "nutrients": {
+        "energy_kj": 874.0,
+        "energy_kcal": 208.9,
+        "protein": 20.6,
+        "fat": 13.9,
+        "saturated_fat": 5.9,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.055,
+        "potassium": 0.325,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Beef eye fillet",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 steak",
+        "grams": 180
+      },
+      "nutrients": {
+        "energy_kj": 504.0,
+        "energy_kcal": 120.5,
+        "protein": 22.9,
+        "fat": 3.6,
+        "saturated_fat": 1.4,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.05,
+        "potassium": 0.36,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Beef brisket",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 1004.0,
+        "energy_kcal": 240.0,
+        "protein": 19.5,
+        "fat": 17.9,
+        "saturated_fat": 7.1,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.061,
+        "potassium": 0.29,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Lamb loin chop",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 chops",
+        "grams": 160
+      },
+      "nutrients": {
+        "energy_kj": 835.0,
+        "energy_kcal": 199.6,
+        "protein": 20.1,
+        "fat": 12.9,
+        "saturated_fat": 6.0,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.066,
+        "potassium": 0.3,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Lamb leg",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 584.0,
+        "energy_kcal": 139.6,
+        "protein": 21.7,
+        "fat": 5.4,
+        "saturated_fat": 2.4,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.061,
+        "potassium": 0.34,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Lamb shoulder",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 941.0,
+        "energy_kcal": 224.9,
+        "protein": 19.0,
+        "fat": 15.9,
+        "saturated_fat": 7.3,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.07,
+        "potassium": 0.285,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Chicken breast",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 breast fillet",
+        "grams": 180
+      },
+      "nutrients": {
+        "energy_kj": 481.0,
+        "energy_kcal": 115.0,
+        "protein": 23.2,
+        "fat": 2.6,
+        "saturated_fat": 0.8,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.055,
+        "potassium": 0.37,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Chicken thigh",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 thigh fillets",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 758.0,
+        "energy_kcal": 181.2,
+        "protein": 19.4,
+        "fat": 11.5,
+        "saturated_fat": 3.3,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.078,
+        "potassium": 0.29,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Chicken drumstick",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 drumsticks",
+        "grams": 160
+      },
+      "nutrients": {
+        "energy_kj": 630.0,
+        "energy_kcal": 150.6,
+        "protein": 19.0,
+        "fat": 8.1,
+        "saturated_fat": 2.2,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.085,
+        "potassium": 0.27,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Chicken wing",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "3 wings",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 842.0,
+        "energy_kcal": 201.2,
+        "protein": 18.3,
+        "fat": 13.8,
+        "saturated_fat": 3.9,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.082,
+        "potassium": 0.205,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Pork loin chop",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 chop",
+        "grams": 170
+      },
+      "nutrients": {
+        "energy_kj": 602.0,
+        "energy_kcal": 143.9,
+        "protein": 21.8,
+        "fat": 5.6,
+        "saturated_fat": 2.0,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.053,
+        "potassium": 0.36,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Pork belly",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 120
+      },
+      "nutrients": {
+        "energy_kj": 2154.0,
+        "energy_kcal": 514.8,
+        "protein": 14.2,
+        "fat": 50.4,
+        "saturated_fat": 18.3,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.041,
+        "potassium": 0.21,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Pork mince",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 serve",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 894.0,
+        "energy_kcal": 213.7,
+        "protein": 19.8,
+        "fat": 14.5,
+        "saturated_fat": 5.2,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.062,
+        "potassium": 0.31,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Kangaroo fillet",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 fillet",
+        "grams": 180
+      },
+      "nutrients": {
+        "energy_kj": 411.0,
+        "energy_kcal": 98.2,
+        "protein": 22.0,
+        "fat": 1.0,
+        "saturated_fat": 0.4,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.048,
+        "potassium": 0.38,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Bacon (middle rasher)",
+      "aliases": [],
+      "category": "meat",
+      "food_type": "fresh",
+      "allergens": [],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 rashers",
+        "grams": 60
+      },
+      "nutrients": {
+        "energy_kj": 1084.0,
+        "energy_kcal": 259.1,
+        "protein": 21.0,
+        "fat": 17.0,
+        "saturated_fat": 6.3,
+        "carbohydrate": 0.9,
+        "sugars": 0.5,
+        "fiber": 0.0,
+        "sodium": 1.42,
+        "potassium": 0.29,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Salmon fillet (Atlantic)",
+      "aliases": [],
+      "category": "seafood",
+      "food_type": "fresh",
+      "allergens": [
+        "fish"
+      ],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 fillet",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 877.0,
+        "energy_kcal": 209.6,
+        "protein": 20.5,
+        "fat": 13.4,
+        "saturated_fat": 3.1,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.048,
+        "potassium": 0.38,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Barramundi fillet",
+      "aliases": [],
+      "category": "seafood",
+      "food_type": "fresh",
+      "allergens": [
+        "fish"
+      ],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "1 fillet",
+        "grams": 150
+      },
+      "nutrients": {
+        "energy_kj": 438.0,
+        "energy_kcal": 104.7,
+        "protein": 20.0,
+        "fat": 2.6,
+        "saturated_fat": 0.9,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.075,
+        "potassium": 0.34,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Prawn (green)",
+      "aliases": [],
+      "category": "seafood",
+      "food_type": "fresh",
+      "allergens": [
+        "crustacean"
+      ],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "8 prawns",
+        "grams": 120
+      },
+      "nutrients": {
+        "energy_kj": 383.0,
+        "energy_kcal": 91.5,
+        "protein": 20.3,
+        "fat": 0.9,
+        "saturated_fat": 0.3,
+        "carbohydrate": 0.0,
+        "sugars": 0.0,
+        "fiber": 0.0,
+        "sodium": 0.17,
+        "potassium": 0.24,
+        "vitamin_c": 0.0
+      }
+    },
+    {
+      "name": "Egg (chicken)",
+      "aliases": [
+        "Egg"
+      ],
+      "category": "egg",
+      "food_type": "fresh",
+      "allergens": [
+        "egg"
+      ],
+      "diet_tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "serving": {
+        "label": "2 eggs",
+        "grams": 100
+      },
+      "nutrients": {
+        "energy_kj": 620.0,
+        "energy_kcal": 148.2,
+        "protein": 12.6,
+        "fat": 10.3,
+        "saturated_fat": 3.1,
+        "carbohydrate": 0.7,
+        "sugars": 0.4,
+        "fiber": 0.0,
+        "sodium": 0.142,
+        "potassium": 0.138,
+        "vitamin_c": 0.0
+      }
+    }
+  ]
+}

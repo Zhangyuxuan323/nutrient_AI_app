@@ -38,8 +38,11 @@ import {
   NutritionState,
   onSessionRejectedByServer,
   ProductBatchTrace,
+  ProductIdentifier,
   Recommendation,
-  resolveFood,
+  ResolvedProduct,
+  resolveScannedIdentifier,
+  ScanUnresolvedError,
   saveProfile,
   sendRecommendationFeedback,
   updateMealItem,
@@ -49,7 +52,9 @@ import { AuthenticationScreen } from "./src/AuthenticationScreen";
 import { clearAuthSession, loadAuthSession, saveAuthSession } from "./src/authSession";
 import { MealItemEditor } from "./src/MealItemEditor";
 import { NutritionStateView } from "./src/NutritionStateView";
+import { ProduceCodeEntry } from "./src/ProduceCodeEntry";
 import { normalizeScan, supportedBarcodeTypes } from "./src/scanner";
+import { TasteProfileView } from "./src/TasteProfileView";
 import { PhotographFoodFlow } from "./src/PhotographFoodFlow";
 import { WeeklyNutritionView } from "./src/WeeklyNutritionView";
 
@@ -58,8 +63,12 @@ const today = new Date().toISOString().slice(0, 10);
 export default function App() {
   const [session, setSession] = useState<AuthSession | null | undefined>(undefined);
   const [permission, requestPermission] = useCameraPermissions();
-  const [mode, setMode] = useState<"dashboard" | "scanner" | "confirm" | "profile" | "photo">("dashboard");
+  const [mode, setMode] = useState<
+    "dashboard" | "scanner" | "produce" | "confirm" | "profile" | "photo"
+  >("dashboard");
   const [food, setFood] = useState<Food | null>(null);
+  const [scanResult, setScanResult] = useState<ResolvedProduct | null>(null);
+  const [scanHint, setScanHint] = useState<string | null>(null);
   const [foodTrace, setFoodTrace] = useState<ProductBatchTrace[]>([]);
   const [mass, setMass] = useState("100");
   const [summary, setSummary] = useState<DailySummary | null>(null);
@@ -227,20 +236,39 @@ export default function App() {
     );
   }
 
-  async function handleScan(result: BarcodeScanningResult) {
+  async function resolveIdentifier(identifier: ProductIdentifier) {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setScanHint(null);
     try {
-      const resolved = await resolveFood(normalizeScan(result.type, result.data));
-      setFood(resolved);
+      const resolved = await resolveScannedIdentifier(identifier);
+      setFood(resolved.food);
+      setScanResult(resolved);
+      // A label that states its own net weight beats asking the user to guess.
+      if (resolved.suggested_portion_g) setMass(String(Number(resolved.suggested_portion_g)));
       setFoodTrace([]);
       setMode("confirm");
-      fetchFoodTrace(resolved.id).then(setFoodTrace).catch(() => setFoodTrace([]));
+      fetchFoodTrace(resolved.food.id).then(setFoodTrace).catch(() => setFoodTrace([]));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Product could not be resolved");
+      if (caught instanceof ScanUnresolvedError) {
+        // The scan failed to name a food but may still have carried a weight.
+        setError(caught.unresolved.detail);
+        setScanHint(caught.unresolved.hint);
+      } else {
+        setError(caught instanceof Error ? caught.message : "Product could not be resolved");
+      }
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleScan(result: BarcodeScanningResult) {
+    if (busy) return;
+    try {
+      await resolveIdentifier(normalizeScan(result.type, result.data));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Product could not be resolved");
     }
   }
 
@@ -260,6 +288,7 @@ export default function App() {
       await refreshNutritionState();
       setMode("dashboard");
       setFood(null);
+      setScanResult(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Meal item could not be saved");
     } finally {
@@ -343,6 +372,17 @@ export default function App() {
     return <PhotographFoodFlow date={today} onCancel={() => setMode("dashboard")} onAdded={photoAdded} />;
   }
 
+  if (mode === "produce") {
+    return (
+      <ProduceCodeEntry
+        busy={busy}
+        error={error ? [error, scanHint].filter(Boolean).join(" ") : null}
+        onCancel={() => { setError(null); setScanHint(null); setMode("dashboard"); }}
+        onSubmit={(identifier) => { void resolveIdentifier(identifier); }}
+      />
+    );
+  }
+
   if (mode === "scanner") {
     if (!permission) return <SafeAreaView style={styles.screen}><ActivityIndicator /></SafeAreaView>;
     if (!permission.granted) {
@@ -372,6 +412,14 @@ export default function App() {
           <View style={styles.scanFrame} />
           <Text style={styles.cameraLabel}>{busy ? "Resolving product..." : "Align the package barcode"}</Text>
           {error ? <Text style={styles.cameraError}>{error}</Text> : null}
+          {scanHint ? <Text style={styles.cameraHint}>{scanHint}</Text> : null}
+          <Pressable
+            style={styles.produceSwitch}
+            onPress={() => { setError(null); setScanHint(null); setMode("produce"); }}
+          >
+            <MaterialCommunityIcons name="numeric" size={20} color="#fff" />
+            <Text style={styles.produceSwitchText}>No barcode? Enter produce code</Text>
+          </Pressable>
         </SafeAreaView>
       </View>
     );
@@ -390,6 +438,19 @@ export default function App() {
           <Text style={styles.eyebrow}>{food.brand ?? "Unbranded"}</Text>
           <Text style={styles.foodName}>{food.name}</Text>
           <Text style={styles.source}>Source: {food.source} · {food.source_version}</Text>
+          {scanResult?.context.notes.length ? (
+            <View style={styles.scanNotes}>
+              {scanResult.context.organic ? (
+                <View style={styles.organicRow}>
+                  <MaterialCommunityIcons name="leaf" size={16} color="#176b55" />
+                  <Text style={styles.organicLabel}>Certified organic</Text>
+                </View>
+              ) : null}
+              {scanResult.context.notes.map((note) => (
+                <Text key={note} style={styles.scanNote}>{note}</Text>
+              ))}
+            </View>
+          ) : null}
           {foodTrace.length ? (
             <View style={styles.traceSection}>
               <Text style={styles.sectionTitle}>Product journey</Text>
@@ -426,7 +487,15 @@ export default function App() {
               </View>
             ))}
           </View>
+          <TasteProfileView foodId={food.id} />
           <Text style={styles.inputLabel}>Amount consumed (g)</Text>
+          {scanResult?.suggested_portion_label ? (
+            <Text style={styles.portionHint}>
+              {scanResult.context.weight_confirmed
+                ? `Net weight read from the label: ${scanResult.suggested_portion_g} g.`
+                : `Prefilled with ${scanResult.suggested_portion_label} (${scanResult.suggested_portion_g} g). Adjust if yours differs.`}
+            </Text>
+          ) : null}
           <TextInput style={styles.input} value={mass} onChangeText={setMass} keyboardType="decimal-pad" />
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {__DEV__ ? (
@@ -591,13 +660,17 @@ export default function App() {
         </> : <WeeklyNutritionView summary={weeklySummary} onMoveWeek={moveWeek} />}
       </ScrollView>
       <View style={styles.actionBar}>
-        <Pressable style={styles.actionButton} onPress={() => { setError(null); setMode("scanner"); }}>
+        <Pressable style={styles.actionButton} onPress={() => { setError(null); setScanHint(null); setMode("scanner"); }}>
           <MaterialCommunityIcons name="barcode-scan" size={23} color="#fff" />
-          <Text style={styles.actionButtonText}>Scan barcode</Text>
+          <Text style={styles.actionButtonText}>Scan</Text>
+        </Pressable>
+        <Pressable style={styles.produceButton} onPress={() => { setError(null); setScanHint(null); setMode("produce"); }}>
+          <MaterialCommunityIcons name="numeric" size={23} color="#18302a" />
+          <Text style={styles.photoButtonText}>Produce</Text>
         </Pressable>
         <Pressable style={styles.photoButton} onPress={() => { setError(null); setMode("photo"); }}>
           <MaterialCommunityIcons name="camera-outline" size={23} color="#18302a" />
-          <Text style={styles.photoButtonText}>Photograph food</Text>
+          <Text style={styles.photoButtonText}>Photo</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -639,6 +712,15 @@ const styles = StyleSheet.create({
   scanFrame: { width: "88%", aspectRatio: 1.6, borderWidth: 3, borderColor: "#e0b23d" },
   cameraLabel: { color: "#fff", backgroundColor: "rgba(0,0,0,0.65)", paddingVertical: 12, paddingHorizontal: 18, fontWeight: "700" },
   cameraError: { color: "#fff", backgroundColor: "#8a391f", padding: 10 },
+  cameraHint: { color: "#f6f4ec", backgroundColor: "rgba(0,0,0,0.65)", padding: 10, fontSize: 13, textAlign: "center" },
+  produceSwitch: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.65)", borderWidth: 1, borderColor: "#e0b23d", paddingVertical: 12, paddingHorizontal: 18, alignSelf: "stretch" },
+  produceSwitchText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  produceButton: { flex: 1, height: 56, backgroundColor: "#f0e2b8", flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  scanNotes: { marginTop: 14, backgroundColor: "#f1efe4", borderLeftWidth: 3, borderLeftColor: "#e0b23d", padding: 12, gap: 6 },
+  scanNote: { color: "#4a5b55", fontSize: 13, lineHeight: 18 },
+  organicRow: { flexDirection: "row", gap: 6, alignItems: "center" },
+  organicLabel: { color: "#176b55", fontWeight: "800", fontSize: 13 },
+  portionHint: { color: "#61716c", fontSize: 13, lineHeight: 18, marginBottom: 8, marginTop: -2 },
   foodName: { fontFamily: "serif", color: "#18302a", fontSize: 32, lineHeight: 38, fontWeight: "700" },
   source: { color: "#61716c", marginTop: 8 },
   traceSection: { marginTop: 22, borderTopWidth: 1, borderTopColor: "#c9cec7" },

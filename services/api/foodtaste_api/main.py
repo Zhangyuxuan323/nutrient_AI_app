@@ -48,6 +48,12 @@ from foodtaste_api.nutrition.calculations import (
 )
 from foodtaste_api.portioning.benchmark import evaluate_observation, summarize_observations
 from foodtaste_api.privacy.service import delete_account_data, export_account_data
+from foodtaste_api.produce.resolution import (
+    ProductNotResolvedError,
+    ResolvedProduct,
+    ScanContext,
+    resolve_scanned_identifier,
+)
 from foodtaste_api.providers.base import ProductProvider
 from foodtaste_api.providers.fixtures import FixtureProductProvider
 from foodtaste_api.providers.open_food_facts import OpenFoodFactsProvider
@@ -87,12 +93,25 @@ from foodtaste_api.schemas import (
     RecommendationItemResponse,
     RecommendationReasonResponse,
     RecommendationResponse,
+    ResolvedProductResponse,
     ScanConfirmationInput,
     ScanConfirmationResponse,
+    ScanContextResponse,
     ScanJobResponse,
+    TasteMetricResponse,
+    TasteProfileResponse,
+    TasteScoreResponse,
+    TasteStandardResponse,
     TraceEventResponse,
     WeeklyDaySummary,
     WeeklySummary,
+)
+from foodtaste_api.taste.profiles import build_profile
+from foodtaste_api.taste.standard import (
+    METRICS,
+    STANDARD_TITLE_EN,
+    STANDARD_TITLE_ZH,
+    STANDARD_VERSION,
 )
 
 
@@ -116,6 +135,56 @@ def food_response(food: Food) -> FoodResponse:
                 basis=item.measurement_basis,
             )
             for item in food.nutrients
+        ],
+    )
+
+
+def scan_context_response(context: ScanContext) -> ScanContextResponse:
+    return ScanContextResponse(
+        identifier_kind=context.identifier_kind,
+        net_weight_g=context.net_weight_g,
+        weight_confirmed=context.weight_confirmed,
+        price_cents=context.price_cents,
+        lot_code=context.lot_code,
+        best_before=context.best_before,
+        organic=context.organic,
+        plu_description=context.plu_description,
+        in_store_item_code=context.in_store_item_code,
+        notes=list(context.notes),
+    )
+
+
+def resolved_product_response(resolved: ResolvedProduct) -> ResolvedProductResponse:
+    return ResolvedProductResponse(
+        food=food_response(resolved.food),
+        context=scan_context_response(resolved.context),
+        suggested_portion_g=resolved.suggested_portion_g,
+        suggested_portion_label=resolved.suggested_portion_label,
+    )
+
+
+def taste_profile_response(food: Food) -> TasteProfileResponse:
+    profile = build_profile(food)
+    return TasteProfileResponse(
+        food_id=profile.food_id,
+        food_name=profile.food_name,
+        standard_version=profile.standard_version,
+        panel_version=profile.panel_version,
+        coverage=round(profile.coverage, 3),
+        scores=[
+            TasteScoreResponse(
+                key=score.metric.key,
+                ordinal=score.metric.ordinal,
+                name_en=score.metric.name_en,
+                name_zh=score.metric.name_zh,
+                group=score.metric.group,
+                score=score.score,
+                assessment=score.assessment,
+                anchor_zero=score.metric.anchor_zero,
+                anchor_hundred=score.metric.anchor_hundred,
+                basis=score.basis,
+            )
+            for score in profile.scores
         ],
     )
 
@@ -310,12 +379,88 @@ def create_app(
 
     @app.post("/api/v1/foods/resolve", response_model=FoodResponse)
     def resolve_food(payload: IdentifierInput, session: SessionDependency) -> FoodResponse:
+        """Resolve an identifier to a food. Kept for clients that only want the food."""
         try:
             return food_response(
-                resolver.resolve(session, payload.scheme, payload.value, payload.raw_value)
+                resolve_scanned_identifier(
+                    session, resolver, payload.scheme, payload.value, payload.raw_value
+                ).food
             )
+        except ProductNotResolvedError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
         except FoodNotFoundError as error:
             raise HTTPException(status_code=404, detail="Product not found") from error
+
+    @app.post("/api/v1/scans/identifier", response_model=ResolvedProductResponse)
+    def resolve_identifier(
+        payload: IdentifierInput, session: SessionDependency
+    ) -> ResolvedProductResponse:
+        """Resolve a scanned barcode or produce code, with everything it carried.
+
+        Unlike `/foods/resolve` this returns the net weight and provenance the
+        symbol supplied, so the client can offer a measured portion instead of
+        asking for grams. A 404 body still carries that context.
+        """
+        ensure_development_food_catalog(session)
+        try:
+            resolved = resolve_scanned_identifier(
+                session, resolver, payload.scheme, payload.value, payload.raw_value
+            )
+        except ProductNotResolvedError as error:
+            raise HTTPException(
+                status_code=404,
+                detail={
+                    "detail": str(error),
+                    "hint": error.hint,
+                    "context": (
+                        scan_context_response(error.context).model_dump(mode="json")
+                        if error.context is not None
+                        else None
+                    ),
+                },
+            ) from error
+        except FoodNotFoundError as error:
+            raise HTTPException(
+                status_code=404,
+                detail={
+                    "detail": "No product record matched this barcode.",
+                    "hint": "Search the catalog by name, or enter the produce code.",
+                    "context": None,
+                },
+            ) from error
+        return resolved_product_response(resolved)
+
+    @app.get("/api/v1/taste/standard", response_model=TasteStandardResponse)
+    def taste_standard() -> TasteStandardResponse:
+        """The 21-metric taste and mouthfeel standard, with its anchors."""
+        return TasteStandardResponse(
+            version=STANDARD_VERSION,
+            title_en=STANDARD_TITLE_EN,
+            title_zh=STANDARD_TITLE_ZH,
+            metrics=[
+                TasteMetricResponse(
+                    ordinal=metric.ordinal,
+                    key=metric.key,
+                    name_en=metric.name_en,
+                    name_zh=metric.name_zh,
+                    group=metric.group,
+                    anchor_zero=metric.anchor_zero,
+                    anchor_hundred=metric.anchor_hundred,
+                    reading=metric.reading,
+                    derived=metric.derived,
+                    note=metric.note,
+                )
+                for metric in METRICS
+            ],
+        )
+
+    @app.get("/api/v1/taste/profiles", response_model=list[TasteProfileResponse])
+    def taste_profiles(
+        session: SessionDependency, limit: int = 200
+    ) -> list[TasteProfileResponse]:
+        """Every catalog food scored against the standard."""
+        foods = ensure_development_food_catalog(session)
+        return [taste_profile_response(food) for food in foods[: max(1, min(limit, 500))]]
 
     @app.get("/api/v1/foods/search", response_model=list[FoodResponse])
     def search_foods(query: str, session: SessionDependency) -> list[FoodResponse]:
@@ -339,6 +484,15 @@ def create_app(
         if food is None:
             raise HTTPException(status_code=404, detail="Food not found")
         return food_response(food)
+
+    @app.get("/api/v1/foods/{food_id}/taste-profile", response_model=TasteProfileResponse)
+    def get_taste_profile(food_id: str, session: SessionDependency) -> TasteProfileResponse:
+        food = session.scalar(
+            select(Food).options(selectinload(Food.nutrients)).where(Food.id == food_id)
+        )
+        if food is None:
+            raise HTTPException(status_code=404, detail="Food not found")
+        return taste_profile_response(food)
 
     @app.get("/api/v1/foods/{food_id}/trace", response_model=list[ProductBatchTraceResponse])
     def get_food_trace(

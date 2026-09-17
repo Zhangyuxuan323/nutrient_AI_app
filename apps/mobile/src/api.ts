@@ -5,7 +5,9 @@ export type IdentifierScheme =
   | "upc_e"
   | "qr"
   | "data_matrix"
-  | "gs1";
+  | "gs1"
+  /** An IFPS produce code typed from a sticker, not scanned from a symbol. */
+  | "plu";
 
 export interface ProductIdentifier {
   scheme: IdentifierScheme;
@@ -32,6 +34,75 @@ export interface Food {
   source_version: string;
   source_record_id: string;
   nutrients: NutrientValue[];
+}
+
+export interface ScanContext {
+  identifier_kind: string;
+  net_weight_g: string | null;
+  weight_confirmed: boolean;
+  price_cents: number | null;
+  lot_code: string | null;
+  best_before: string | null;
+  organic: boolean | null;
+  plu_description: string | null;
+  in_store_item_code: string | null;
+  notes: string[];
+}
+
+export interface ResolvedProduct {
+  food: Food;
+  context: ScanContext;
+  suggested_portion_g: string | null;
+  suggested_portion_label: string | null;
+}
+
+/** The structured body a 404 from /scans/identifier carries. */
+export interface UnresolvedProduct {
+  detail: string;
+  hint: string;
+  context: ScanContext | null;
+}
+
+export interface TasteScore {
+  key: string;
+  ordinal: number;
+  name_en: string;
+  name_zh: string;
+  group: string;
+  score: number | null;
+  assessment: "computed" | "seed" | "unassessed";
+  anchor_zero: string;
+  anchor_hundred: string;
+  basis: string | null;
+}
+
+export interface TasteProfile {
+  food_id: string;
+  food_name: string;
+  standard_version: string;
+  panel_version: string;
+  coverage: number;
+  scores: TasteScore[];
+}
+
+export interface TasteMetricDefinition {
+  ordinal: number;
+  key: string;
+  name_en: string;
+  name_zh: string;
+  group: string;
+  anchor_zero: string;
+  anchor_hundred: string;
+  reading: string;
+  derived: boolean;
+  note: string | null;
+}
+
+export interface TasteStandard {
+  version: string;
+  title_en: string;
+  title_zh: string;
+  metrics: TasteMetricDefinition[];
 }
 
 export interface ProductBatchTrace {
@@ -155,8 +226,17 @@ export class ApiError extends Error {
     message: string,
     readonly category: ApiErrorCategory,
     readonly status?: number,
+    /** The raw `detail` value, kept so structured errors survive the throw. */
+    readonly detail?: unknown,
   ) {
     super(message);
+  }
+}
+
+/** A scan the server understood but could not attach a food to. */
+export class ScanUnresolvedError extends ApiError {
+  constructor(readonly unresolved: UnresolvedProduct) {
+    super(unresolved.detail, "http", 404, unresolved);
   }
 }
 
@@ -188,9 +268,29 @@ function networkErrorCategory(error: unknown): ApiErrorCategory {
   return "connection";
 }
 
+class TimeoutError extends Error {
+  constructor() {
+    super("Request timed out");
+    this.name = "AbortError";
+  }
+}
+
+/**
+ * Fetch with a deadline.
+ *
+ * The timeout is reported as a TimeoutError rather than inferred from the
+ * rejection's `name`. SDK 56 replaced `globalThis.fetch` with `expo/fetch`, and
+ * an implementation swap underneath is exactly the kind of change that alters
+ * what an aborted request rejects with. Owning the signal means the deadline is
+ * identified by the thing that caused it.
+ */
 async function fetchWithTimeout(path: string, init: RequestInit | undefined, timeoutMs: number): Promise<Response> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   try {
     const headers = new Headers(init?.headers);
     if (!(init?.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -200,6 +300,9 @@ async function fetchWithTimeout(path: string, init: RequestInit | undefined, tim
       headers,
       signal: controller.signal,
     });
+  } catch (error) {
+    if (timedOut) throw new TimeoutError();
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
@@ -224,7 +327,7 @@ async function request<T>(
       response = await fetchWithTimeout(path, init, timeoutMs);
       break;
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
+      if (error instanceof TimeoutError || (error instanceof Error && error.name === "AbortError")) {
         if (attempt < attempts) continue;
         throw new ApiError(
           `The FoodTaste service timed out at ${path}. Open ${API_URL}/health on this device to verify the connection.`,
@@ -236,12 +339,13 @@ async function request<T>(
   }
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    const detail = typeof body?.detail === "string" ? body.detail : "The FoodTaste service returned an error.";
+    const raw = body?.detail;
+    const detail = typeof raw === "string" ? raw : "The FoodTaste service returned an error.";
     if (response.status === 401 && authSession) {
       authSession = null;
       onSessionRejected?.();
     }
-    throw new ApiError(detail, "http", response.status);
+    throw new ApiError(detail, "http", response.status, raw);
   }
   if (response.status === 204) return undefined as T;
   try {
@@ -286,6 +390,43 @@ export async function deleteAccount(): Promise<void> {
 
 export function resolveFood(identifier: ProductIdentifier): Promise<Food> {
   return request("/api/v1/foods/resolve", { method: "POST", body: JSON.stringify(identifier) });
+}
+
+function isUnresolvedProduct(value: unknown): value is UnresolvedProduct {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Partial<UnresolvedProduct>;
+  return typeof candidate.detail === "string" && typeof candidate.hint === "string";
+}
+
+/**
+ * Resolve a scanned barcode or produce code, keeping everything the symbol carried.
+ *
+ * A 404 here is informative rather than terminal: an in-store weighed label
+ * cannot be looked up, but it still yields a weight worth offering. Those cases
+ * arrive as ScanUnresolvedError with the context attached.
+ */
+export async function resolveScannedIdentifier(
+  identifier: ProductIdentifier,
+): Promise<ResolvedProduct> {
+  try {
+    return await request<ResolvedProduct>("/api/v1/scans/identifier", {
+      method: "POST",
+      body: JSON.stringify(identifier),
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && isUnresolvedProduct(error.detail)) {
+      throw new ScanUnresolvedError(error.detail);
+    }
+    throw error;
+  }
+}
+
+export function fetchTasteProfile(foodId: string): Promise<TasteProfile> {
+  return request(`/api/v1/foods/${foodId}/taste-profile`);
+}
+
+export function fetchTasteStandard(): Promise<TasteStandard> {
+  return request("/api/v1/taste/standard", undefined, 8000, false);
 }
 
 export async function confirmMealItem(foodId: string, massG: number, date: string): Promise<void> {

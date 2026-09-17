@@ -56,7 +56,10 @@ def test_photo_apple_confirmation_creates_meal_and_summary(tmp_path: Path) -> No
             headers=headers,
         )
         totals = {item["code"]: item["amount"] for item in summary.json()["totals"]}
-        assert totals["energy_kcal"] == "88.400"
+        # 170 g of Apple at 52.1 kcal/100 g. The reference stores 218 kJ and
+        # derives kcal from it, so this is 218 / 4.184 rounded, not a round 52.
+        assert totals["energy_kcal"] == "88.570"
+        assert totals["energy_kj"] == "370.600"
 
         with session_factory() as session:
             persisted_scan = session.scalar(select(ScanJob))

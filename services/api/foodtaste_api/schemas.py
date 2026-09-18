@@ -85,6 +85,21 @@ class TasteScoreResponse(BaseModel):
     basis: str | None = None
 
 
+class TasteRankingEntry(BaseModel):
+    food_id: str
+    food_name: str
+    score: float
+    assessment: str
+
+
+class TasteRankingResponse(BaseModel):
+    """Foods placed along one metric's 0-100 scale, highest first."""
+
+    metric: TasteMetricResponse
+    total_scored: int
+    entries: list[TasteRankingEntry]
+
+
 class TasteProfileResponse(BaseModel):
     food_id: str
     food_name: str

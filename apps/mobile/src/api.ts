@@ -98,6 +98,19 @@ export interface TasteMetricDefinition {
   note: string | null;
 }
 
+export interface TasteRankingEntry {
+  food_id: string;
+  food_name: string;
+  score: number;
+  assessment: "computed" | "seed";
+}
+
+export interface TasteRanking {
+  metric: TasteMetricDefinition;
+  total_scored: number;
+  entries: TasteRankingEntry[];
+}
+
 export interface TasteStandard {
   version: string;
   title_en: string;
@@ -466,6 +479,16 @@ export function fetchTasteProfile(foodId: string): Promise<TasteProfile> {
 
 export function fetchTasteStandard(): Promise<TasteStandard> {
   return request("/api/v1/taste/standard", undefined, 8000, false);
+}
+
+/** Foods along one metric's scale. Deliberately not the full profile set. */
+export function fetchMetricRanking(metricKey: string, limit = 12): Promise<TasteRanking> {
+  return request(
+    `/api/v1/taste/metrics/${metricKey}/ranking?${new URLSearchParams({ limit: String(limit) })}`,
+    undefined,
+    8000,
+    false,
+  );
 }
 
 export async function confirmMealItem(foodId: string, massG: number, date: string): Promise<void> {

@@ -44,7 +44,7 @@ function ScoreRow({ score }: { score: TasteScore }) {
   );
 }
 
-export function TasteProfileView({ foodId }: { foodId: string }) {
+export function TasteProfileView({ foodId, onExplain }: { foodId: string; onExplain?: () => void }) {
   const [profile, setProfile] = useState<TasteProfile | null>(null);
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -123,6 +123,12 @@ export function TasteProfileView({ foodId }: { foodId: string }) {
               unmeasured metric is left unknown rather than recorded as zero.
             </Text>
           ) : null}
+          {onExplain ? (
+            <Pressable style={styles.explainLink} onPress={onExplain}>
+              <MaterialCommunityIcons name="book-open-variant" size={16} color="#176b55" />
+              <Text style={styles.explainText}>See all 21 metrics and their anchors</Text>
+            </Pressable>
+          ) : null}
           <Text style={styles.version}>{profile.standard_version}</Text>
         </View>
       ) : null}
@@ -164,5 +170,7 @@ const styles = StyleSheet.create({
   legendRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   swatch: { width: 12, height: 12, borderRadius: 0 },
   legendText: { fontSize: 12, color: "#61716c" },
+  explainLink: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
+  explainText: { fontSize: 12, color: "#176b55", fontWeight: "600" },
   version: { fontSize: 11, color: "#a9b3ad", marginTop: 2 },
 });

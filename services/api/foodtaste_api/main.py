@@ -100,6 +100,8 @@ from foodtaste_api.schemas import (
     ScanJobResponse,
     TasteMetricResponse,
     TasteProfileResponse,
+    TasteRankingEntry,
+    TasteRankingResponse,
     TasteScoreResponse,
     TasteStandardResponse,
     TraceEventResponse,
@@ -113,6 +115,7 @@ from foodtaste_api.taste.standard import (
     STANDARD_TITLE_ZH,
     STANDARD_VERSION,
 )
+from foodtaste_api.taste.standard import metric as taste_metric
 
 
 def food_response(food: Food) -> FoodResponse:
@@ -452,6 +455,56 @@ def create_app(
                 )
                 for metric in METRICS
             ],
+        )
+
+    @app.get(
+        "/api/v1/taste/metrics/{metric_key}/ranking", response_model=TasteRankingResponse
+    )
+    def taste_metric_ranking(
+        metric_key: str, session: SessionDependency, limit: int = 12
+    ) -> TasteRankingResponse:
+        """Where foods sit on one metric's scale, highest first.
+
+        The full profile set is ~650 KB, which is not something to send a phone
+        to render one axis. This returns only the foods scored on the requested
+        metric, so the client can draw the scale without downloading the rest.
+        """
+        try:
+            definition = taste_metric(metric_key)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail=f"No metric named {metric_key}") from error
+
+        foods = ensure_development_food_catalog(session)
+        scored: list[TasteRankingEntry] = []
+        for food in foods:
+            score = build_profile(food).by_key()[metric_key]
+            if score.score is None:
+                continue
+            scored.append(
+                TasteRankingEntry(
+                    food_id=food.id,
+                    food_name=food.name,
+                    score=score.score,
+                    assessment=score.assessment,
+                )
+            )
+        scored.sort(key=lambda entry: entry.score, reverse=True)
+        bounded = max(1, min(limit, 100))
+        return TasteRankingResponse(
+            metric=TasteMetricResponse(
+                ordinal=definition.ordinal,
+                key=definition.key,
+                name_en=definition.name_en,
+                name_zh=definition.name_zh,
+                group=definition.group,
+                anchor_zero=definition.anchor_zero,
+                anchor_hundred=definition.anchor_hundred,
+                reading=definition.reading,
+                derived=definition.derived,
+                note=definition.note,
+            ),
+            total_scored=len(scored),
+            entries=scored[:bounded],
         )
 
     @app.get("/api/v1/taste/profiles", response_model=list[TasteProfileResponse])

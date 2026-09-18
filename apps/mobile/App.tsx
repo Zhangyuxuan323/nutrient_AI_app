@@ -55,6 +55,7 @@ import { NutritionStateView } from "./src/NutritionStateView";
 import { ProduceCodeEntry } from "./src/ProduceCodeEntry";
 import { normalizeScan, supportedBarcodeTypes } from "./src/scanner";
 import { TasteProfileView } from "./src/TasteProfileView";
+import { TasteStandardScreen } from "./src/TasteStandardScreen";
 import { PhotographFoodFlow } from "./src/PhotographFoodFlow";
 import { WeeklyNutritionView } from "./src/WeeklyNutritionView";
 
@@ -64,8 +65,10 @@ export default function App() {
   const [session, setSession] = useState<AuthSession | null | undefined>(undefined);
   const [permission, requestPermission] = useCameraPermissions();
   const [mode, setMode] = useState<
-    "dashboard" | "scanner" | "produce" | "confirm" | "profile" | "photo"
+    "dashboard" | "scanner" | "produce" | "confirm" | "profile" | "photo" | "taste-standard"
   >("dashboard");
+  // Remembered so the reference screen returns to wherever it was opened from.
+  const [tasteStandardReturn, setTasteStandardReturn] = useState<"dashboard" | "confirm" | "profile">("dashboard");
   const [food, setFood] = useState<Food | null>(null);
   const [scanResult, setScanResult] = useState<ResolvedProduct | null>(null);
   const [scanHint, setScanHint] = useState<string | null>(null);
@@ -372,6 +375,15 @@ export default function App() {
     return <PhotographFoodFlow date={today} onCancel={() => setMode("dashboard")} onAdded={photoAdded} />;
   }
 
+  function openTasteStandard(from: "dashboard" | "confirm" | "profile") {
+    setTasteStandardReturn(from);
+    setMode("taste-standard");
+  }
+
+  if (mode === "taste-standard") {
+    return <TasteStandardScreen onClose={() => setMode(tasteStandardReturn)} />;
+  }
+
   if (mode === "produce") {
     return (
       <ProduceCodeEntry
@@ -487,7 +499,7 @@ export default function App() {
               </View>
             ))}
           </View>
-          <TasteProfileView foodId={food.id} />
+          <TasteProfileView foodId={food.id} onExplain={() => openTasteStandard("confirm")} />
           <Text style={styles.inputLabel}>Amount consumed (g)</Text>
           {scanResult?.suggested_portion_label ? (
             <Text style={styles.portionHint}>
@@ -559,6 +571,10 @@ export default function App() {
           <Pressable style={styles.signOutButton} onPress={signOut}>
             <MaterialCommunityIcons name="logout" size={20} color="#8a391f" />
             <Text style={styles.signOutText}>Sign out</Text>
+          </Pressable>
+          <Pressable style={styles.accountAction} onPress={() => openTasteStandard("profile")}>
+            <MaterialCommunityIcons name="book-open-variant" size={20} color="#176b55" />
+            <Text style={styles.accountActionText}>Taste standard reference</Text>
           </Pressable>
           <Pressable style={styles.accountAction} onPress={shareAccountExport}>
             <MaterialCommunityIcons name="export-variant" size={20} color="#176b55" />

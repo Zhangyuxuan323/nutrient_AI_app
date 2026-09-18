@@ -125,3 +125,37 @@ def test_taste_tags_are_derived_from_scores_not_hand_written(tmp_path: Path) -> 
         cucumber = scan(client, "plu", "4062").json()["food"]
         assert "juicy" in cucumber["texture_attributes"]
         assert "crisp" in cucumber["texture_attributes"]
+
+
+def test_metric_ranking_is_compact_and_ordered(tmp_path: Path) -> None:
+    """The full profile set is ~650 KB; one axis must not cost that."""
+    with scan_client(tmp_path) as client:
+        response = client.get("/api/v1/taste/metrics/sweetness/ranking", params={"limit": 5})
+        assert response.status_code == 200
+        body = response.json()
+
+        assert body["metric"]["name_zh"] == "甜度"
+        assert body["total_scored"] > 100  # sweetness is computed for every food
+        assert len(body["entries"]) == 5
+
+        scores = [entry["score"] for entry in body["entries"]]
+        assert scores == sorted(scores, reverse=True)
+        # A date is the sweetest thing in the catalog by a wide margin.
+        assert body["entries"][0]["food_name"] == "Date"
+        assert body["entries"][0]["assessment"] == "computed"
+
+
+def test_metric_ranking_excludes_unscored_foods(tmp_path: Path) -> None:
+    with scan_client(tmp_path) as client:
+        body = client.get("/api/v1/taste/metrics/gaminess/ranking").json()
+        # Gaminess is panel-assessed and only applies to meat, so the ranking is
+        # short rather than padded with zeroes for every vegetable.
+        assert 0 < body["total_scored"] < 20
+        assert body["entries"][0]["food_name"] == "Kangaroo fillet"
+        assert body["entries"][0]["score"] == 100.0
+        assert all(entry["assessment"] == "seed" for entry in body["entries"])
+
+
+def test_unknown_metric_is_a_404(tmp_path: Path) -> None:
+    with scan_client(tmp_path) as client:
+        assert client.get("/api/v1/taste/metrics/umami/ranking").status_code == 404

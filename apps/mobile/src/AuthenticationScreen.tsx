@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 
-import { ApiError, AuthSession, login, registerAccount } from "./api";
+import { API_URL, ApiError, AuthSession, login, registerAccount } from "./api";
 
 interface AuthenticationScreenProps {
   onAuthenticated: (session: AuthSession) => Promise<void>;
@@ -26,6 +26,10 @@ export function AuthenticationScreen({ onAuthenticated }: AuthenticationScreenPr
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Kept out of `error` so a connection fault reads differently from a wrong
+  // password. A tester who cannot reach the API needs to be able to tell us
+  // which address failed and how, without a debug build.
+  const [diagnostic, setDiagnostic] = useState<string | null>(null);
 
   async function submit() {
     if (!email.trim()) {
@@ -46,6 +50,13 @@ export function AuthenticationScreen({ onAuthenticated }: AuthenticationScreenPr
       await onAuthenticated(session);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Account request failed");
+      if (caught instanceof ApiError && caught.category !== "authentication" && caught.status !== 401) {
+        setDiagnostic(
+          `${caught.category}${caught.status ? ` (HTTP ${caught.status})` : ""} · ${API_URL || "no API URL in this build"}`,
+        );
+      } else {
+        setDiagnostic(null);
+      }
     } finally {
       setBusy(false);
     }
@@ -106,6 +117,7 @@ export function AuthenticationScreen({ onAuthenticated }: AuthenticationScreenPr
         />
         {mode === "register" ? <Text style={styles.hint}>Use at least 12 characters.</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {diagnostic ? <Text style={styles.diagnostic}>{diagnostic}</Text> : null}
         <Pressable
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           onPress={() => void submit()}
@@ -137,6 +149,7 @@ const styles = StyleSheet.create({
   input: { height: 52, borderWidth: 1, borderColor: "#9ea9a3", backgroundColor: "#fff", paddingHorizontal: 14, fontSize: 17, color: "#18302a", marginBottom: 18 },
   hint: { color: "#61716c", marginTop: -10, marginBottom: 12 },
   error: { color: "#9c331f", marginBottom: 10 },
+  diagnostic: { color: "#61716c", fontSize: 12, marginTop: 6, fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" },
   button: { height: 54, backgroundColor: "#176b55", alignItems: "center", justifyContent: "center", marginTop: 8 },
   buttonPressed: { opacity: 0.75 },
   buttonText: { color: "#fff", fontWeight: "800", fontSize: 16 },

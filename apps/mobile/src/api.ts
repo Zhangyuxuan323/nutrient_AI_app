@@ -308,6 +308,45 @@ async function fetchWithTimeout(path: string, init: RequestInit | undefined, tim
   }
 }
 
+/**
+ * Turn a server error body into something a person can act on.
+ *
+ * FastAPI reports validation failures as a *list* of {loc, msg} objects, and
+ * some endpoints answer with a structured object. Collapsing every non-string
+ * body to "the service returned an error" throws away the only part that says
+ * what went wrong, and leaves a tester on a published build with nothing to
+ * report. Name the endpoint and the field instead.
+ */
+export function describeErrorDetail(raw: unknown, path: string, status: number): string {
+  if (typeof raw === "string") return raw;
+
+  if (Array.isArray(raw)) {
+    const problems = raw
+      .map((item) => {
+        if (typeof item !== "object" || item === null) return null;
+        const entry = item as { loc?: unknown; msg?: unknown };
+        const field = Array.isArray(entry.loc)
+          ? entry.loc.filter((part) => part !== "body" && part !== "query").join(".")
+          : "";
+        const message = typeof entry.msg === "string" ? entry.msg : "is invalid";
+        return field ? `${field}: ${message}` : message;
+      })
+      .filter((item): item is string => Boolean(item));
+    if (problems.length) {
+      return `${path} rejected the request (${status}) — ${problems.join("; ")}`;
+    }
+  }
+
+  if (raw && typeof raw === "object") {
+    const entry = raw as { detail?: unknown; hint?: unknown };
+    if (typeof entry.detail === "string") {
+      return typeof entry.hint === "string" ? `${entry.detail} ${entry.hint}` : entry.detail;
+    }
+  }
+
+  return `${path} returned HTTP ${status}.`;
+}
+
 async function request<T>(
   path: string,
   init?: RequestInit,
@@ -340,7 +379,7 @@ async function request<T>(
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
     const raw = body?.detail;
-    const detail = typeof raw === "string" ? raw : "The FoodTaste service returned an error.";
+    const detail = describeErrorDetail(raw, path, response.status);
     if (response.status === 401 && authSession) {
       authSession = null;
       onSessionRejected?.();

@@ -132,3 +132,41 @@ describe("scan resolution", () => {
     expect(resolved.suggested_portion_label).toBe("1 medium banana");
   });
 });
+
+describe("server error messages", () => {
+  it("names the field a FastAPI validation error rejected", async () => {
+    const { describeErrorDetail } = await loadApi();
+    const message = describeErrorDetail(
+      [{ type: "string_too_short", loc: ["body", "password"], msg: "String should have at least 12 characters" }],
+      "/api/v1/auth/register",
+      422,
+    );
+    expect(message).toContain("password");
+    expect(message).toContain("at least 12 characters");
+    expect(message).not.toContain("returned an error");
+  });
+
+  it("keeps a plain string detail as-is", async () => {
+    const { describeErrorDetail } = await loadApi();
+    expect(describeErrorDetail("Email or password is incorrect", "/api/v1/auth/login", 401)).toBe(
+      "Email or password is incorrect",
+    );
+  });
+
+  it("joins a structured detail with its hint", async () => {
+    const { describeErrorDetail } = await loadApi();
+    const message = describeErrorDetail(
+      { detail: "This is a store-printed label.", hint: "Search by name instead." },
+      "/api/v1/scans/identifier",
+      404,
+    );
+    expect(message).toBe("This is a store-printed label. Search by name instead.");
+  });
+
+  it("falls back to the path and status rather than a bare apology", async () => {
+    const { describeErrorDetail } = await loadApi();
+    expect(describeErrorDetail(null, "/api/v1/nutrition/state", 500)).toBe(
+      "/api/v1/nutrition/state returned HTTP 500.",
+    );
+  });
+});

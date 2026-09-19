@@ -15,7 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from foodtaste_api.models import DataSource, Food, FoodNutrient
 
@@ -108,14 +108,42 @@ def _alias_index(reference: AustralianFoodReference) -> dict[str, ReferenceFood]
     return index
 
 
+def _already_loaded(session: Session, reference: AustralianFoodReference) -> list[Food] | None:
+    """Return the catalog rows when stored data already matches the file.
+
+    Every image scan and every catalog search calls through here. Re-upserting
+    125 foods, their nutrients and their derived taste tags on each of those is
+    hundreds of statements against Postgres per request, for data that changes
+    only when the reference file does. Version plus row count separates
+    "already loaded" from "needs work", and editing the file changes the
+    version.
+    """
+    source = session.scalar(select(DataSource).where(DataSource.name == SOURCE_NAME))
+    if source is None or source.version != reference.version:
+        return None
+    rows = list(
+        session.scalars(
+            select(Food)
+            .options(selectinload(Food.nutrients), selectinload(Food.source))
+            .where(Food.source_id == source.id)
+            .order_by(Food.name)
+        )
+    )
+    return rows if len(rows) == len(reference.foods) else None
+
+
 def ensure_australian_food_reference(session: Session) -> list[Food]:
     """Upsert every reference food, returning the catalog rows.
 
-    Safe to call repeatedly. Nutrients are replaced wholesale on each run so a
-    corrected reference value propagates; identifiers and meal items are left
-    untouched because they hang off the food row, which is reused.
+    Safe to call repeatedly, and cheap when nothing has changed. Nutrients are
+    replaced wholesale when a load does happen, so a corrected reference value
+    propagates; identifiers and meal items are left untouched because they hang
+    off the food row, which is reused.
     """
     reference = load_reference()
+    loaded = _already_loaded(session, reference)
+    if loaded is not None:
+        return loaded
     source = session.scalar(select(DataSource).where(DataSource.name == SOURCE_NAME))
     if source is None:
         source = DataSource(name=SOURCE_NAME, version=reference.version)

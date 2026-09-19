@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
@@ -6,6 +7,7 @@ from decimal import Decimal
 from typing import Annotated, cast
 from uuid import uuid4
 
+import httpx
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
@@ -116,6 +118,31 @@ from foodtaste_api.taste.standard import (
     STANDARD_VERSION,
 )
 from foodtaste_api.taste.standard import metric as taste_metric
+
+logger = logging.getLogger(__name__)
+
+
+def recognition_failure_reason(error: Exception) -> str:
+    """A short, safe explanation of why recognition failed.
+
+    Must never include the request, which carries the provider API key as a
+    query parameter, nor the image. Upstream status codes and the exception
+    type are enough to separate a timeout from a bad key from a quota refusal.
+    """
+    if isinstance(error, httpx.TimeoutException):
+        return "The recognition model did not respond within the time limit."
+    if isinstance(error, httpx.HTTPStatusError):
+        status_code = error.response.status_code
+        if status_code == 429:
+            return "The recognition model refused the request: rate limit or quota exhausted."
+        if status_code in {401, 403}:
+            return "The recognition model rejected the credentials for this deployment."
+        if status_code == 404:
+            return "The configured recognition model does not exist or is no longer served."
+        return f"The recognition model returned HTTP {status_code}."
+    if isinstance(error, httpx.HTTPError):
+        return "The recognition model could not be reached."
+    return f"Recognition failed with {type(error).__name__}."
 
 
 def food_response(food: Food) -> FoodResponse:
@@ -281,14 +308,14 @@ def create_app(
         HuggingFaceFoodRecognitionProvider(
             token=settings.huggingface_token or "",
             model=settings.huggingface_vision_model,
-            timeout_seconds=settings.provider_timeout_seconds,
+            timeout_seconds=settings.vision_timeout_seconds,
         )
         if settings.vision_provider == "huggingface"
         else (
             GeminiFoodRecognitionProvider(
                 api_key=settings.gemini_api_key or "",
                 model=settings.gemini_vision_model,
-                timeout_seconds=settings.provider_timeout_seconds,
+                timeout_seconds=settings.vision_timeout_seconds,
             )
             if settings.vision_provider == "gemini"
             else FixtureFoodRecognitionProvider()
@@ -1041,6 +1068,14 @@ def create_app(
         try:
             result = vision_provider.recognize(content)
         except Exception as error:
+            # The reason has to survive. Without it a failed scan is a bare 502
+            # and the only way to learn why is shell access to the container,
+            # which nobody debugging a tester's phone has.
+            reason = recognition_failure_reason(error)
+            logger.exception(
+                "Food recognition failed",
+                extra={"provider": vision_provider.name, "reason": reason},
+            )
             job = ScanJob(
                 user_id=user_id,
                 scan_type="image",
@@ -1054,7 +1089,7 @@ def create_app(
                     "portion_method": "user_required",
                     "confidence": "0",
                     "model_version": "unknown",
-                    "warnings": ["Food recognition could not be completed."],
+                    "warnings": ["Food recognition could not be completed.", reason],
                     "requires_confirmation": True,
                 },
                 requires_confirmation=True,
@@ -1064,7 +1099,8 @@ def create_app(
             raise HTTPException(
                 status_code=502,
                 detail={
-                    "message": "Food recognition could not be completed.",
+                    "message": f"Food recognition could not be completed. {reason}",
+                    "reason": reason,
                     "scan_job_id": job.id,
                 },
             ) from error

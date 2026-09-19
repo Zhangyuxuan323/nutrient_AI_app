@@ -174,7 +174,18 @@ def test_failed_recognition_is_persisted_without_provider_details(tmp_path: Path
             files={"image": ("meal.jpg", b"image", "image/jpeg")},
         )
         assert response.status_code == 502
-        scan_id = response.json()["detail"]["scan_job_id"]
-        stored = client.get(f"/api/v1/scans/{scan_id}", headers=headers)
-        assert stored.json()["status"] == "failed"
-        assert stored.json()["warnings"] == ["Food recognition could not be completed."]
+        detail = response.json()["detail"]
+        scan_id = detail["scan_job_id"]
+        stored = client.get(f"/api/v1/scans/{scan_id}", headers=headers).json()
+        assert stored["status"] == "failed"
+
+        # A failure now says which *class* of failure it was, so a tester's 502
+        # can be diagnosed without shell access. It still must not carry the
+        # provider's own message, its URL, or the name of the upstream service -
+        # the request line carries an API key as a query parameter.
+        assert "RuntimeError" in detail["reason"]
+        body = str(stored) + str(detail)
+        assert "provider unavailable" not in body
+        assert "failing_test_provider" not in detail["reason"]
+        assert "http" not in detail["reason"].lower()
+        assert stored["warnings"][0] == "Food recognition could not be completed."

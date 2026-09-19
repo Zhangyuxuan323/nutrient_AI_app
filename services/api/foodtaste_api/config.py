@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     auth_token_minutes: int = 60 * 24 * 7
     open_food_facts_enabled: bool = True
     provider_timeout_seconds: float = 4.0
+    # Image models are not barcode lookups. `provider_timeout_seconds` is sized
+    # for a small JSON fetch; applying it to a multimodal request cancels the
+    # call before the model has answered, which surfaces as a 502 that looks
+    # like the provider is down. Keep the two budgets separate.
+    vision_timeout_seconds: float = 20.0
     vision_provider: Literal["fixture", "huggingface", "gemini"] = "fixture"
     huggingface_token: str | None = None
     huggingface_vision_model: str = "google/vit-base-patch16-224"

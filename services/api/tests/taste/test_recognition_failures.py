@@ -84,14 +84,19 @@ def test_failed_scan_records_and_returns_the_reason(tmp_path: Path) -> None:
         assert any("time limit" in warning for warning in job["warnings"])
 
 
-def test_vision_timeout_is_separate_from_the_provider_timeout() -> None:
-    """A 4s budget sized for a barcode JSON fetch cancels an image model.
+def test_vision_budget_is_separate_from_the_provider_budget() -> None:
+    """A budget sized for a barcode JSON fetch is the wrong shape for an image model.
 
     Asserted on the declared defaults rather than a loaded Settings instance,
     because a developer's own .env would otherwise decide whether this passes -
-    which is exactly the difference that hid this bug: the laptop set 20s, the
-    server did not, and only the server returned 502.
+    which is exactly the difference that hid the original bug: the laptop
+    configured a longer budget, the server did not, and only the server failed.
+
+    The vision deadline is deliberately *shorter* than the provider one, not
+    longer: it is per attempt, and the model stalls more often than it is
+    slow, so cutting early and retrying beats waiting.
     """
     fields = Settings.model_fields
     assert fields["provider_timeout_seconds"].default == 4.0
-    assert fields["vision_timeout_seconds"].default >= 15.0
+    assert fields["vision_timeout_seconds"].default < fields["vision_budget_seconds"].default
+    assert fields["vision_max_attempts"].default > 1

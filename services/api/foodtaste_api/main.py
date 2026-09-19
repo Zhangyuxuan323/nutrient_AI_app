@@ -61,6 +61,7 @@ from foodtaste_api.providers.fixtures import FixtureProductProvider
 from foodtaste_api.providers.open_food_facts import OpenFoodFactsProvider
 from foodtaste_api.recommendations.engine import CandidateFood, NutrientNeed, rank_candidates
 from foodtaste_api.scanning.purge import run_image_purge_loop
+from foodtaste_api.scanning.retry import RetryingRecognitionProvider, attempts_fit_budget
 from foodtaste_api.scanning.storage import LocalObjectStorage, ObjectStorage
 from foodtaste_api.scanning.vision import (
     FixtureFoodRecognitionProvider,
@@ -320,6 +321,25 @@ def create_app(
             if settings.vision_provider == "gemini"
             else FixtureFoodRecognitionProvider()
         )
+    )
+
+    if not attempts_fit_budget(
+        settings.vision_max_attempts,
+        settings.vision_timeout_seconds,
+        settings.vision_retry_backoff_seconds,
+        settings.vision_budget_seconds,
+    ):
+        raise ValueError(
+            "Vision retry settings exceed the recognition budget: "
+            f"{settings.vision_max_attempts} attempts of "
+            f"{settings.vision_timeout_seconds}s with "
+            f"{settings.vision_retry_backoff_seconds}s backoff cannot fit "
+            f"{settings.vision_budget_seconds}s. The mobile client gives up first."
+        )
+    vision_provider = RetryingRecognitionProvider(
+        vision_provider,
+        max_attempts=settings.vision_max_attempts,
+        backoff_seconds=settings.vision_retry_backoff_seconds,
     )
 
     def session_dependency(request: Request):  # type: ignore[no-untyped-def]

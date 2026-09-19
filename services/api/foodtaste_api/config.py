@@ -17,11 +17,18 @@ class Settings(BaseSettings):
     auth_token_minutes: int = 60 * 24 * 7
     open_food_facts_enabled: bool = True
     provider_timeout_seconds: float = 4.0
-    # Image models are not barcode lookups. `provider_timeout_seconds` is sized
-    # for a small JSON fetch; applying it to a multimodal request cancels the
-    # call before the model has answered, which surfaces as a 502 that looks
-    # like the provider is down. Keep the two budgets separate.
-    vision_timeout_seconds: float = 20.0
+    # Image models are not barcode lookups, and they fail differently.
+    # `provider_timeout_seconds` is sized for a small JSON fetch. A healthy
+    # recognition call answers in under a second to a few seconds, but the
+    # model sheds load unevenly and some calls stall indefinitely. So this is a
+    # per-attempt deadline, short enough to cut a stall early, paired with
+    # retries rather than one long wait. The mobile client allows 30s for
+    # upload plus recognition; attempts x deadline + backoff must fit what is
+    # left of that once the image has arrived.
+    vision_timeout_seconds: float = 7.0
+    vision_max_attempts: int = 3
+    vision_retry_backoff_seconds: float = 0.8
+    vision_budget_seconds: float = 25.0
     vision_provider: Literal["fixture", "huggingface", "gemini"] = "fixture"
     huggingface_token: str | None = None
     huggingface_vision_model: str = "google/vit-base-patch16-224"
